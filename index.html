@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gestão de Smartphones</title>
+<meta name="claude:search" content="Painel de gestão para revenda de smartphones: cadastro de aparelhos com até 5 fotos, saúde da bateria, memória NAND, custos de reparo, valores de compra e venda, dashboards de vendas, faturamento e lucro, frete e anúncios, além de área de API e webhook. Menu lateral por categorias, funciona no computador e no celular.">
+<style>
+:root{--bg:#f5f6f8;--sf:#fff;--tx:#1b1f27;--mu:#667085;--bd:#e3e6ec;--ac:#2563eb;--ok:#15803d;--bad:#b91c1c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141a;--sf:#1b1e27;--tx:#eceef3;--mu:#9aa3b2;--bd:#2c3140;--ac:#6b9bff;--ok:#4ade80;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141a;--sf:#1b1e27;--tx:#eceef3;--mu:#9aa3b2;--bd:#2c3140;--ac:#6b9bff;--ok:#4ade80;--bad:#f87171;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;min-height:100vh}
+nav{width:230px;background:var(--sf);border-right:1px solid var(--bd);padding:16px 10px;position:sticky;top:0;height:100vh;flex-shrink:0}
+nav h1{font-size:16px;margin:4px 10px 14px}
+nav button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;color:var(--tx);padding:10px;border-radius:8px;font:inherit;cursor:pointer}
+nav button.on{background:var(--ac);color:#fff}
+main{flex:1;min-width:0;padding:20px;max-width:1100px}
+h2{margin:0 0 14px;font-size:20px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.kpi small{color:var(--mu);display:block}.kpi b{font-size:21px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 3px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+button.b{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+button.g{background:none;color:var(--tx);border:1px solid var(--bd)}
+button.d{background:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.row>*{flex:0 0 auto}.row input[type=search]{flex:1;min-width:140px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px}.tabs button{white-space:nowrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dev{cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.dev img,.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:30px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mu);width:fit-content}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.thumbs div{position:relative}.thumbs img{width:96px;height:96px;object-fit:cover;border-radius:8px}
+.thumbs button{position:absolute;top:2px;right:2px;border:0;border-radius:99px;background:#000a;color:#fff;cursor:pointer}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:var(--ac);min-width:2px}
+#toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:8px;display:none;z-index:9}
+a.b{background:var(--ac);color:#fff;border-radius:8px;padding:9px 14px;text-decoration:none;display:inline-block}a.g{background:none;color:var(--tx);border:1px solid var(--bd)}
+.cat{display:flex;flex-direction:column;gap:6px}.cat img.m{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}.cat .ts{display:flex;gap:4px;flex-wrap:wrap}.cat .ts img{width:44px;height:44px;object-fit:cover;border-radius:6px;cursor:pointer}
+.site{background:var(--sf);border:1px solid var(--bd);border-radius:16px;overflow:hidden}
+.hero{background:linear-gradient(135deg,var(--sc),color-mix(in srgb,var(--sc) 55%,#000));color:#fff;padding:38px 22px;text-align:center}
+.hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:0 0 18px;opacity:.92}
+.hero a{background:#25d366;color:#fff;text-decoration:none;padding:11px 22px;border-radius:99px;font-weight:600;display:inline-block}
+.sbar{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.sbar input{max-width:320px}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;padding:18px}
+.pc{border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--sf);transition:transform .15s,box-shadow .15s}.pc:hover{transform:translateY(-3px);box-shadow:0 8px 22px #0002}
+.pc img.m,.pc .ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:0}
+.pc .ts{display:flex;gap:5px;flex-wrap:wrap;padding:8px 12px 0}.pc .ts img{width:40px;height:40px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--bd)}
+.pc .bd{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}
+.chip{font-size:12px;background:var(--bg);border:1px solid var(--bd);border-radius:99px;padding:2px 9px}
+.price{font-size:22px;font-weight:700;color:var(--sc)}
+.wa{background:#25d366;color:#fff;text-align:center;text-decoration:none;padding:10px;border-radius:10px;font-weight:600;margin-top:auto}
+.wfab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#25d366;color:#fff;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;text-decoration:none;box-shadow:0 4px 14px #0004;z-index:6}
+.sft{padding:16px;text-align:center;color:var(--mu);font-size:13px;border-top:1px solid var(--bd)}
+pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px}
+@media(max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--bd)}nav h1{display:none}nav button{width:auto;white-space:nowrap;padding:8px 10px}main{padding:14px}.two{grid-template-columns:1fr}}
+</style></head><body>
+<nav id="nav"></nav><main id="app"></main><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={devices:[],mkt:[],cfg:{api:'',hook:''}},view='aparelhos',editing=null,tab=0,period='all',photos=[],tphotos=[],q='',cEdit=null,cdelOk=false,catClient=false,catCfg=false,confirmDel=false;
+try{const r=localStorage.getItem('gs1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+S.clients=S.clients||[];S.sales=S.sales||[];S.cat=S.cat||{loja:'',wa:'',msg:''};
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
+function save(){try{localStorage.setItem('gs1',JSON.stringify(S));return true}catch(e){toast('Sem espaço para salvar. Remova fotos ou aparelhos antigos.');return false}}
+const NAV=[['aparelhos','📱','Produtos'],['vender','🧾','Vender'],['clientes','👥','Clientes'],['catalogo','🛍️','Catálogo Online'],['vendas','🛒','Dashboard de Vendas'],['fatur','💰','Faturamento e Lucro'],['mkt','📣','Marketing (Ads)'],['integ','🔌','API e Webhook']];
+const trocaNet=d=>d.troca==='sim'?(d.trocaTipo==='volta'?1:d.trocaTipo==='invest'?-1:0)*(+d.trocaValor||0):0;
+const lucro=d=>(+d.venda||0)-(+d.compra||0)-(+d.reparo||0)-(+d.frete||0)+trocaNet(d);
+const sold=()=>S.devices.filter(d=>d.status==='vendido');
+const inP=dt=>period==='all'||(dt||'').startsWith(period);
+function go(v){view=v;editing=null;cEdit=null;q='';render()}
+function render(){$('#nav').style.display=catClient?'none':'';
+ $('#nav').innerHTML='<h1>📊 Gestão de Smartphones</h1>'+NAV.map(n=>`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('');
+ $('#app').innerHTML=editing!==null?formV():({aparelhos:listV,vender:venderV,clientes:clientesV,catalogo:siteV,vendas:vendasV,fatur:faturV,mkt:mktV,integ:integV})[view]();
+ if(editing!==null)showTab(tab);
+}
+function listV(){
+ const l=S.devices.filter(d=>(d.nome+' '+d.modelo+' '+d.fornecedor).toLowerCase().includes(q.toLowerCase()));
+ return `<h2>Aparelhos</h2><div class="row"><input type="search" placeholder="Buscar por modelo ou cor" value="${esc(q)}" oninput="sq(this.value)"><button class="b" onclick="openForm(null)">+ Novo aparelho</button></div>
+ <div class="grid">${l.map(d=>`<div class="card dev" onclick="openForm('${d.id}')">${d.fotos&&d.fotos[0]?`<img src="${d.fotos[0]}" alt="">`:'<div class="ph">📱</div>'}<b>${esc(d.nome)||'Sem nome'}</b><span>${esc(d.modelo)}</span><span class="tag">${d.status==='vendido'?'Vendido':'Em estoque'}${d.troca==='sim'?' · 🔄 Troca':''}</span><small>🔋 ${d.bateria||'–'}% · 💾 ${d.nand||'–'} GB</small><small>Compra ${brl(d.compra)} → Venda ${brl(d.venda)}</small>${d.status==='vendido'?`<b class="${lucro(d)>=0?'pos':'neg'}">Lucro ${brl(lucro(d))}</b>`:''}</div>`).join('')||'<p>Nenhum aparelho cadastrado ainda.</p>'}</div>`}
+const PAG={pix:'Pix',dinheiro:'Dinheiro',credito:'Cartão de crédito',debito:'Cartão de débito',transf:'Transferência',boleto:'Boleto',troca:'Troca'};
+const cliNome=id=>(S.clients.find(c=>c.id===id)||{}).nome||'–';
+function sq(v){q=v;render();const e=document.querySelector('input[type=search]');if(e){e.focus();e.setSelectionRange(1e4,1e4)}}
+function maskCpf(e){const d=e.value.replace(/\D/g,'').slice(0,11);e.value=d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
+function clientesV(){
+ if(cEdit!==null){cdelOk=false;const c=S.clients.find(x=>x.id===cEdit)||{},v=k=>esc(c[k]||'');
+ return `<h2>${cEdit==='new'?'Novo cliente':'Editar cliente'}</h2><div class="card"><label>Nome completo</label><input id="c_nome" value="${v('nome')}"><label>CPF</label><input id="c_cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" value="${v('cpf')}" oninput="maskCpf(this)"><label>Telefone</label><input id="c_tel" inputmode="tel" placeholder="(00) 00000-0000" value="${v('telefone')}"><label>Endereço</label><textarea id="c_end" rows="2">${v('endereco')}</textarea></div><div class="row" style="margin-top:14px"><button class="b" onclick="saveCli()">Salvar</button><button class="b g" onclick="cEdit=null;render()">Cancelar</button>${cEdit!=='new'?'<button class="b d" id="cdel" onclick="delCli()">Excluir</button>':''}</div>`}
+ const l=S.clients.filter(c=>((c.nome||'')+' '+(c.cpf||'')+' '+(c.telefone||'')).toLowerCase().includes(q.toLowerCase()));
+ return `<h2>Clientes</h2><div class="row"><input type="search" placeholder="Buscar por nome, CPF ou telefone" value="${esc(q)}" oninput="sq(this.value)"><button class="b" onclick="cEdit='new';render()">+ Novo cliente</button></div><div class="grid">${l.map(c=>`<div class="card dev" onclick="cEdit='${c.id}';render()"><b>${esc(c.nome)}</b><small>CPF ${esc(c.cpf)||'–'}</small><small>📞 ${esc(c.telefone)||'–'}</small><small>${esc(c.endereco)}</small><small>${S.sales.filter(s=>s.clienteId===c.id).length} compra(s)</small></div>`).join('')||'<p>Nenhum cliente cadastrado ainda.</p>'}</div>`}
+function saveCli(){const o={id:cEdit==='new'?'c'+Date.now():cEdit,nome:$('#c_nome').value.trim(),cpf:$('#c_cpf').value,telefone:$('#c_tel').value,endereco:$('#c_end').value};
+ if(!o.nome){toast('Informe o nome completo');return}
+ const i=S.clients.findIndex(x=>x.id===o.id);i>=0?S.clients[i]=o:S.clients.unshift(o);if(save()){cEdit=null;render();toast('Cliente salvo!')}}
+function delCli(){if(!cdelOk){cdelOk=true;$('#cdel').textContent='Confirmar exclusão';return}S.clients=S.clients.filter(x=>x.id!==cEdit);save();cEdit=null;cdelOk=false;render()}
+function venderV(){
+ const est=S.devices.filter(d=>d.status!=='vendido'),L=[...S.sales].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+ return `<h2>Vender</h2><div class="card"><div class="two"><div><label>Data da venda</label><input type="date" id="s_data" value="${new Date().toISOString().slice(0,10)}"></div><div><label>Forma de pagamento</label><select id="s_pag" onchange="$('#s_parc').style.display=this.value==='credito'?'block':'none'">${Object.entries(PAG).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></div></div>
+ <div id="s_parc" style="display:none"><label>Parcelas</label><input type="number" min="1" max="24" id="s_parcelas" value="1"></div>
+ <label>Cliente</label><div class="row" style="margin:0"><select id="s_cli" style="flex:1"><option value="">Selecione…</option>${S.clients.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select><button class="b" style="white-space:nowrap" onclick="toggleQC()">+ Novo cliente</button></div>
+ <div id="qc" class="card" style="display:none;margin-top:8px"><b>Cadastro rápido de cliente</b><label>Nome completo</label><input id="qc_nome"><div class="two"><div><label>CPF</label><input id="qc_cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" oninput="maskCpf(this)"></div><div><label>Telefone</label><input id="qc_tel" inputmode="tel" placeholder="(00) 00000-0000"></div></div><label>Endereço</label><textarea id="qc_end" rows="2"></textarea><div class="row" style="margin:10px 0 0"><button class="b" onclick="saveQC()">Salvar cliente</button><button class="b g" onclick="toggleQC()">Cancelar</button></div></div>
+ <label>Produto vendido (aparelhos em estoque)</label><select id="s_dev" onchange="fillVal()"><option value="">Selecione…</option>${est.map(d=>`<option value="${d.id}">${esc(d.nome)} ${esc(d.modelo)}</option>`).join('')}</select>
+ <label>Valor da venda (R$)</label><input type="number" step="0.01" id="s_valor"><label>Observações</label><textarea id="s_obs" rows="2"></textarea>
+ <div class="row" style="margin-top:12px"><button class="b" onclick="saveSale()">Registrar venda</button></div></div>
+ <h3>Vendas registradas</h3><div class="card tw"><table><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Pagamento</th><th>Valor</th><th></th></tr>${L.map(s=>{const d=S.devices.find(x=>x.id===s.deviceId)||{};return `<tr><td>${esc(s.data)}</td><td>${esc(cliNome(s.clienteId))}</td><td>${esc((d.nome||'–')+' '+(d.modelo||''))}</td><td>${PAG[s.pagamento]||''}${s.parcelas>1?' '+s.parcelas+'x':''}</td><td>${brl(s.valor)}</td><td><button class="b g" onclick="if(this.dataset.c){delSale('${s.id}')}else{this.dataset.c=1;this.textContent='Confirmar?'}">Cancelar venda</button></td></tr>`}).join('')||'<tr><td>Nenhuma venda registrada.</td></tr>'}</table></div>`}
+function toggleQC(){const p=$('#qc');p.style.display=p.style.display==='none'?'block':'none'}
+function saveQC(){const o={id:'c'+Date.now(),nome:$('#qc_nome').value.trim(),cpf:$('#qc_cpf').value,telefone:$('#qc_tel').value,endereco:$('#qc_end').value};
+ if(!o.nome){toast('Informe o nome completo');return}
+ S.clients.unshift(o);if(!save())return;
+ const s=$('#s_cli'),op=document.createElement('option');op.value=o.id;op.textContent=o.nome;s.appendChild(op);s.value=o.id;
+ ['nome','cpf','tel','end'].forEach(k=>$('#qc_'+k).value='');$('#qc').style.display='none';toast('Cliente cadastrado e selecionado!')}
+function fillVal(){const d=S.devices.find(x=>x.id===$('#s_dev').value);if(d&&d.venda)$('#s_valor').value=d.venda}
+function saveSale(){const d=S.devices.find(x=>x.id===$('#s_dev').value),v=+$('#s_valor').value;
+ if(!$('#s_cli').value){toast('Selecione o cliente');return}
+ if(!d){toast('Selecione o produto');return}
+ if(!v){toast('Informe o valor da venda');return}
+ const pag=$('#s_pag').value,data=$('#s_data').value||new Date().toISOString().slice(0,10);
+ S.sales.unshift({id:'s'+Date.now(),data,clienteId:$('#s_cli').value,deviceId:d.id,valor:v,pagamento:pag,parcelas:pag==='credito'?(+$('#s_parcelas').value||1):1,obs:$('#s_obs').value});
+ d.status='vendido';d.dataVenda=data;d.venda=v;
+ if(!save())return;
+ if(pag==='troca'){openForm(d.id);tab=3;render();toast('Venda registrada! Preencha a troca nesta aba.');return}
+ render();toast('Venda registrada!')}
+function delSale(id){const s=S.sales.find(x=>x.id===id);if(!s)return;S.sales=S.sales.filter(x=>x.id!==id);const d=S.devices.find(x=>x.id===s.deviceId);if(d){d.status='estoque';d.dataVenda=''}save();render();toast('Venda cancelada; o aparelho voltou ao estoque')}
+const wn=s=>{s=(s||'').replace(/\D/g,'');return s&&s.length<=11?'55'+s:s};
+function prodTxt(d){return '📱 *'+((d.nome||'Produto')+' '+(d.modelo||'')).trim()+'*\n🔋 Bateria '+(d.bateria?d.bateria+'%':'–')+' | 💾 '+(d.nand?d.nand+' GB':'–')+'\n💰 '+brl(d.venda)}
+function catText(it){const c=S.cat;return '*'+(c.loja||'Catálogo de produtos')+'*\n'+(c.msg?c.msg+'\n':'')+'\n'+it.map((d,i)=>(i+1)+'. '+prodTxt(d)).join('\n\n')+'\n\nPara encomendar, responda esta mensagem com o número do produto.'}
+function saveCat(){S.cat={loja:$('#k_loja').value,wa:$('#k_wa').value,msg:$('#k_msg').value,cor:$('#k_cor')?$('#k_cor').value:S.cat.cor};save();render();toast('Configuração salva')}
+function togCat(id){const d=S.devices.find(x=>x.id===id);if(d){d.oculto=!d.oculto;save();render()}}
+function copyCat(){const t=$('#cat_txt');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}toast(ok?'Texto copiado!':'Selecione o texto e copie')}
+function catV(){
+ const c=S.cat,all=S.devices.filter(d=>d.status!=='vendido'&&(+d.venda||0)>0),vis=all.filter(d=>!d.oculto),items=catClient?vis:all,num=wn(c.wa),txt=catText(vis);
+ const cfg=catClient?'':`<div class="card" style="margin-bottom:14px"><div class="two"><div><label>Nome da loja</label><input id="k_loja" value="${esc(c.loja)}"></div><div><label>WhatsApp da loja (com DDD)</label><input id="k_wa" inputmode="tel" placeholder="11999999999" value="${esc(c.wa)}"></div></div><label>Mensagem de apresentação (opcional)</label><input id="k_msg" value="${esc(c.msg)}"><div class="row" style="margin-top:12px"><button class="b" onclick="saveCat()">Salvar configuração</button></div></div><div class="row"><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">📤 Compartilhar catálogo no WhatsApp</a><button class="b g" onclick="copyCat()">Copiar texto</button><button class="b g" onclick="catClient=true;render()">Modo cliente</button></div><details style="margin-bottom:14px"><summary>Ver mensagem que será enviada</summary><pre>${esc(txt)}</pre></details><textarea id="cat_txt" readonly style="position:absolute;left:-9999px">${esc(txt)}</textarea>`;
+ const cards=items.map(d=>{const f=d.fotos||[],ord='Olá! Tenho interesse em encomendar: '+(d.nome||'')+' '+(d.modelo||'')+' ('+brl(d.venda)+'). Ainda está disponível?';
+ return `<div class="card cat" style="${d.oculto?'opacity:.5':''}">${f[0]?`<img class="m" src="${f[0]}" alt="">`:'<div class="ph">📱</div>'}${f.length>1?`<div class="ts">${f.map(p=>`<img src="${p}" alt="" onclick="this.parentNode.previousElementSibling.src=this.src">`).join('')}</div>`:''}<b>${esc(d.nome)}</b><span>${esc(d.modelo)}</span><small>🔋 Bateria ${d.bateria?d.bateria+'%':'–'} · 💾 ${d.nand?d.nand+' GB':'–'}</small><b style="font-size:19px">${brl(d.venda)}</b>${num?`<a class="b" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(ord)}">🛒 Encomendar no WhatsApp</a>`:`<button class="b g" onclick="toast('Informe o WhatsApp da loja na configuração')">🛒 Encomendar no WhatsApp</button>`}${catClient?'':`<div class="row" style="margin:0"><a class="b g" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(prodTxt(d))}">Compartilhar</a><button class="b g" onclick="togCat('${d.id}')">${d.oculto?'Mostrar no catálogo':'Ocultar'}</button></div>`}</div>`}).join('');
+ return `<h2>${catClient?esc(c.loja||'Catálogo'):'Catálogo Online'}</h2>${cfg}<div class="grid">${cards||'<p>Nenhum produto em estoque com valor de venda definido. Cadastre em Produtos.</p>'}</div>${catClient?'<div class="row" style="margin-top:18px"><button class="b g" onclick="catClient=false;render()">Sair do modo cliente</button></div>':''}`}
+function siteV(){
+ const c=S.cat,all=S.devices.filter(d=>d.status!=='vendido'&&(+d.venda||0)>0),vis=all.filter(d=>!d.oculto),num=wn(c.wa),txt=catText(vis),sc=c.cor||'#0f766e',ql=q.toLowerCase();
+ const items=(catClient?vis:all).filter(d=>((d.nome||'')+' '+(d.modelo||'')).toLowerCase().includes(ql));
+ const hello='https://wa.me/'+num+'?text='+encodeURIComponent('Olá! Vi o catálogo e gostaria de mais informações.');
+ const cfg=`<div class="card" style="margin-bottom:14px"><div class="two"><div><label>Nome da loja</label><input id="k_loja" value="${esc(c.loja)}"></div><div><label>WhatsApp da loja (com DDD)</label><input id="k_wa" inputmode="tel" placeholder="11999999999" value="${esc(c.wa)}"></div></div><label>Mensagem de apresentação</label><input id="k_msg" value="${esc(c.msg)}"><label>Cor do site</label><input type="color" id="k_cor" value="${esc(sc)}" style="height:42px"><div class="row" style="margin-top:12px"><button class="b" onclick="saveCat()">Salvar</button></div></div>`;
+ const adm=catClient?'':`<div class="row"><button class="b g" onclick="catCfg=!catCfg;render()">⚙️ Configurar site</button><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">📤 Compartilhar no WhatsApp</a><button class="b g" onclick="copyCat()">Copiar texto</button><button class="b g" onclick="catClient=true;render()">Ver como cliente</button></div>${catCfg?cfg:''}<textarea id="cat_txt" readonly style="position:absolute;left:-9999px">${esc(txt)}</textarea>`;
+ const cards=items.map(d=>{const f=d.fotos||[],ord='Olá! Tenho interesse em encomendar: '+(d.nome||'')+' '+(d.modelo||'')+' ('+brl(d.venda)+'). Ainda está disponível?';
+ return `<div class="pc" style="${d.oculto?'opacity:.5':''}">${f[0]?`<img class="m" src="${f[0]}" alt="">`:'<div class="ph">📱</div>'}${f.length>1?`<div class="ts">${f.map(p=>`<img src="${p}" alt="" onclick="this.parentNode.previousElementSibling.src=this.src">`).join('')}</div>`:''}<div class="bd"><b style="font-size:16px">${esc(d.nome)||'Produto'}</b><div style="display:flex;gap:6px;flex-wrap:wrap">${d.modelo?`<span class="chip">🎨 ${esc(d.modelo)}</span>`:''}${d.bateria?`<span class="chip">🔋 ${d.bateria}%</span>`:''}${d.nand?`<span class="chip">💾 ${d.nand} GB</span>`:''}</div><div class="price">${brl(d.venda)}</div>${num?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(ord)}">Encomendar no WhatsApp</a>`:`<button class="b g" onclick="toast('Informe o WhatsApp da loja em Configurar site')">Encomendar no WhatsApp</button>`}${catClient?'':`<div class="row" style="margin:0"><a class="b g" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(prodTxt(d))}">Compartilhar</a><button class="b g" onclick="togCat('${d.id}')">${d.oculto?'Mostrar':'Ocultar'}</button></div>`}</div></div>`}).join('');
+ const site=`<div class="site" style="--sc:${esc(sc)}"><div class="hero"><h1>${esc(c.loja||'Nossa loja')}</h1><p>${esc(c.msg||'Confira os aparelhos disponíveis')}</p>${num?`<a href="${hello}" target="_blank" rel="noopener">💬 Fale conosco no WhatsApp</a>`:''}</div><div class="sbar"><b>${items.length} ${items.length===1?'produto':'produtos'}</b><input type="search" placeholder="Buscar modelo ou cor" value="${esc(q)}" oninput="sq(this.value)"></div><div class="pg">${cards||'<p>Nenhum produto disponível no momento.</p>'}</div><div class="sft">${esc(c.loja||'')} · Atendimento pelo WhatsApp</div></div>${num?`<a class="wfab" target="_blank" rel="noopener" href="${hello}" title="WhatsApp">💬</a>`:''}${catClient?'<div class="row" style="margin-top:14px"><button class="b g" onclick="catClient=false;render()">Sair do modo cliente</button></div>':''}`;
+ return adm+site}
+function openForm(id){editing=id||'new';tab=0;confirmDel=false;const d=S.devices.find(x=>x.id===id);photos=d?[...(d.fotos||[])]:[];tphotos=d?[...(d.trocaFotos||[])]:[];render()}
+function F(k){const d=S.devices.find(x=>x.id===editing)||{};return esc(d[k]==null?'':d[k])}
+function formV(){
+ const d=S.devices.find(x=>x.id===editing)||{};
+ const sel=(k,o)=>o.map(([v,t])=>`<option value="${v}" ${d[k]===v?'selected':''}>${t}</option>`).join('');
+ return `<h2>${editing==='new'?'Novo aparelho':'Editar aparelho'}</h2>
+ <div class="tabs">${['Dados','Saúde','Valores e custos','Troca','Fotos'].map((t,i)=>`<button id="t${i}" class="b g" onclick="showTab(${i})">${t}</button>`).join('')}</div>
+ <div class="card">
+ <div class="p" id="p0"><label>Modelo</label><input id="f_nome" value="${F('nome')}"><label>Cor</label><input id="f_modelo" value="${F('modelo')}">
+  <label>Origem da compra</label><select id="f_origem" onchange="$('#addr').style.display=this.value==='garimpo'?'block':'none'">${sel('origem',[['fornecedor','Fornecedor'],['garimpo','Garimpo'],['troca','Troca']])}</select>
+  
+  <div id="addr" style="display:${d.origem==='garimpo'?'block':'none'}"><label>Endereço de quem vendeu (garimpo)</label><textarea id="f_endereco" rows="2">${F('endereco')}</textarea></div>
+  <div class="two"><div><label>Status</label><select id="f_status">${sel('status',[['estoque','Em estoque'],['vendido','Vendido']])}</select></div><div><label>Data da venda</label><input type="date" id="f_dataVenda" value="${F('dataVenda')}"></div></div></div>
+ <div class="p" id="p1"><div class="two"><div><label>Saúde da bateria (%)</label><input type="number" min="0" max="100" id="f_bateria" value="${F('bateria')}"></div><div><label>Memória NAND (GB)</label><input type="number" min="0" id="f_nand" list="nl" value="${F('nand')}"><datalist id="nl"><option value="32"><option value="64"><option value="128"><option value="256"><option value="512"><option value="1024"></datalist></div></div>
+  <label>Observações</label><textarea id="f_obs" rows="3">${F('obs')}</textarea></div>
+ <div class="p" id="p2"><div class="two"><div><label>Valor de compra (R$)</label><input type="number" step="0.01" id="f_compra" value="${F('compra')}"></div><div><label>Valor de venda (R$)</label><input type="number" step="0.01" id="f_venda" value="${F('venda')}"></div>
+  <div><label>Custo de reparo (R$)</label><input type="number" step="0.01" id="f_reparo" value="${F('reparo')}"></div><div><label>Custo de frete (R$)</label><input type="number" step="0.01" id="f_frete" value="${F('frete')}"></div></div>
+  <label>Descrição dos reparos e outros custos</label><textarea id="f_reparoDesc" rows="3">${F('reparoDesc')}</textarea></div>
+ <div class="p" id="p3"><label>Houve troca?</label><select id="f_troca" onchange="$('#tr_det').style.display=this.value==='sim'?'block':'none'">${sel('troca',[['nao','Não'],['sim','Sim']])}</select>
+  <div id="tr_det" style="display:${d.troca==='sim'?'block':'none'}"><label>Modelo do aparelho recebido na troca (vira um novo produto no estoque)</label><input id="f_trocaAparelho" value="${F('trocaAparelho')}">
+  <label>Valor do aparelho recebido (R$), usado como valor de compra do novo produto</label><input type="number" step="0.01" id="f_trocaCompra" value="${F('trocaCompra')}">
+  <label>Cor do aparelho recebido</label><input id="f_trocaModelo" value="${F('trocaModelo')}">
+  <div class="two"><div><label>Bateria do recebido (%)</label><input type="number" min="0" max="100" id="f_trocaBateria" value="${F('trocaBateria')}"></div><div><label>NAND do recebido (GB)</label><input type="number" min="0" id="f_trocaNand" value="${F('trocaNand')}"></div></div>
+  <label>Fotos do aparelho recebido (máximo 5)</label><input type="file" accept="image/*" multiple onchange="addTPh(this.files)"><div class="thumbs" id="tthumbs"></div>
+  <label>Tipo do valor da troca</label><select id="f_trocaTipo">${sel('trocaTipo',[['volta','Volta (dinheiro que recebi)'],['invest','Investimento (dinheiro que coloquei)'],['nenhum','Sem diferença em dinheiro']])}</select>
+  <label>Valor da troca (R$)</label><input type="number" step="0.01" id="f_trocaValor" value="${F('trocaValor')}">
+  <small style="color:var(--mu)">A volta soma ao lucro; o investimento é descontado do lucro.</small></div></div>
+ <div class="p" id="p4"><label>Fotos (máximo 5)</label><input type="file" accept="image/*" multiple onchange="addPh(this.files)"><div class="thumbs" id="thumbs"></div></div>
+ </div>
+ <div class="row" style="margin-top:14px"><button class="b" onclick="saveDev()">Salvar</button><button class="b g" onclick="editing=null;render()">Cancelar</button>${editing!=='new'?`<button class="b d" onclick="delDev()" id="del">Excluir</button>`:''}</div>`}
+function showTab(i){tab=i;for(let k=0;k<5;k++){$('#p'+k).style.display=k===i?'block':'none';$('#t'+k).classList.toggle('g',k!==i)}drawPh();drawTPh()}
+function drawPh(){const t=$('#thumbs');if(t)t.innerHTML=photos.map((p,i)=>`<div><img src="${p}" alt=""><button onclick="photos.splice(${i},1);drawPh()">✕</button></div>`).join('')+`<small>${photos.length}/5</small>`}
+function drawTPh(){const t=$('#tthumbs');if(t)t.innerHTML=tphotos.map((p,i)=>`<div><img src="${p}" alt=""><button onclick="tphotos.splice(${i},1);drawTPh()">✕</button></div>`).join('')+`<small>${tphotos.length}/5</small>`}
+function addTPh(fs){[...fs].forEach(f=>{if(tphotos.length>=5){toast('Máximo de 5 fotos');return}const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{if(tphotos.length>=5)return;const s=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);tphotos.push(c.toDataURL('image/jpeg',.7));drawTPh()};im.src=r.result};r.readAsDataURL(f)})}
+function addPh(fs){[...fs].forEach(f=>{if(photos.length>=5){toast('Máximo de 5 fotos');return}
+ const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{if(photos.length>=5)return;const s=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);photos.push(c.toDataURL('image/jpeg',.7));drawPh()};im.src=r.result};r.readAsDataURL(f)})}
+function saveDev(){
+ const g=k=>$('#f_'+k).value,n=k=>g(k)===''?'':+g(k);
+ const o={id:editing==='new'?'d'+Date.now():editing,nome:g('nome'),modelo:g('modelo'),origem:g('origem'),fornecedor:(S.devices.find(x=>x.id===editing)||{}).fornecedor||'',endereco:$('#f_endereco')?g('endereco'):'',status:g('status'),dataVenda:g('dataVenda'),bateria:n('bateria'),nand:n('nand'),obs:g('obs'),compra:n('compra'),venda:n('venda'),reparo:n('reparo'),frete:n('frete'),reparoDesc:g('reparoDesc'),troca:g('troca'),trocaAparelho:g('trocaAparelho'),trocaTipo:g('trocaTipo'),trocaValor:n('trocaValor'),trocaCompra:n('trocaCompra'),trocaModelo:g('trocaModelo'),trocaBateria:n('trocaBateria'),trocaNand:n('trocaNand'),trocaFotos:tphotos,trocaNovoId:(S.devices.find(x=>x.id===editing)||{}).trocaNovoId||'',fotos:photos};
+ if(o.status==='vendido'&&!o.dataVenda)o.dataVenda=new Date().toISOString().slice(0,10);
+ let novo=0;
+ if(o.troca==='sim'&&o.trocaAparelho.trim()&&!S.devices.find(x=>x.id===o.trocaNovoId)){o.trocaNovoId='n'+Date.now();novo=1;S.devices.unshift({id:o.trocaNovoId,nome:o.trocaAparelho,modelo:o.trocaModelo,origem:'troca',fornecedor:'Troca',endereco:'',status:'estoque',dataVenda:'',bateria:o.trocaBateria,nand:o.trocaNand,obs:'Recebido na troca de: '+(o.nome||'aparelho'),compra:o.trocaCompra,venda:'',reparo:'',frete:'',reparoDesc:'',troca:'nao',trocaAparelho:'',trocaTipo:'volta',trocaValor:'',trocaCompra:'',trocaNovoId:'',fotos:[...o.trocaFotos]});o.trocaFotos=[]}
+ const i=S.devices.findIndex(x=>x.id===o.id);i>=0?S.devices[i]=o:S.devices.unshift(o);
+ if(save()){editing=null;render();toast(novo?'Salvo! O aparelho da troca foi adicionado ao estoque.':'Salvo!')}}
+function delDev(){if(!confirmDel){confirmDel=true;$('#del').textContent='Confirmar exclusão';return}S.devices=S.devices.filter(x=>x.id!==editing);save();editing=null;render()}
+function months(){const m=new Set();sold().forEach(d=>d.dataVenda&&m.add(d.dataVenda.slice(0,7)));S.mkt.forEach(a=>a.data&&m.add(a.data.slice(0,7)));return [...m].sort().reverse()}
+function perSel(){return `<div class="row"><label style="margin:0">Período</label><select style="width:auto" onchange="period=this.value;render()"><option value="all">Todo o período</option>${months().map(m=>`<option value="${m}" ${period===m?'selected':''}>${m.slice(5)}/${m.slice(0,4)}</option>`).join('')}</select></div>`}
+const kpi=(t,v,c)=>`<div class="card kpi"><small>${t}</small><b class="${c||''}">${v}</b></div>`;
+function byMonth(fn){const o={};sold().forEach(d=>{const m=(d.dataVenda||'').slice(0,7);if(m){o[m]=o[m]||{u:0,f:0,l:0};o[m].u++;o[m].f+=+d.venda||0;o[m].l+=lucro(d)}});return Object.entries(o).sort().reverse()}
+function vendasV(){
+ const v=sold().filter(d=>inP(d.dataVenda)),est=S.devices.filter(d=>d.status!=='vendido'),fat=v.reduce((s,d)=>s+(+d.venda||0),0);
+ const mod={};v.forEach(d=>{const k=d.nome||d.modelo||'–';mod[k]=(mod[k]||0)+1});const mm=Object.entries(mod).sort((a,b)=>b[1]-a[1]),mx=mm[0]?mm[0][1]:1;
+ return `<h2>Dashboard de Vendas</h2>${perSel()}<div class="grid">${kpi('Aparelhos vendidos',v.length)}${kpi('Em estoque',est.length)}${kpi('Vendas com troca',v.filter(d=>d.troca==='sim').length)}${kpi('Ticket médio',brl(v.length?fat/v.length:0))}${kpi('Capital parado em estoque',brl(est.reduce((s,d)=>s+(+d.compra||0)+(+d.reparo||0),0)))}</div>
+ <h3>Mais vendidos por modelo</h3><div class="card tw"><table>${mm.map(([k,c])=>`<tr><td>${esc(k)}</td><td style="width:60%"><div class="bar" style="width:${c/mx*100}%"></div></td><td>${c}</td></tr>`).join('')||'<tr><td>Sem vendas no período.</td></tr>'}</table></div>`}
+function faturV(){
+ const v=sold().filter(d=>inP(d.dataVenda)),sum=k=>v.reduce((s,d)=>s+(+d[k]||0),0);
+ const fat=sum('venda'),comp=sum('compra'),rep=sum('reparo'),fre=sum('frete'),tr=v.reduce((s,d)=>s+trocaNet(d),0),ads=S.mkt.filter(a=>inP(a.data)).reduce((s,a)=>s+(+a.valor||0),0);
+ const lb=fat-comp-rep-fre+tr,ll=lb-ads,mon=byMonth(),mx=Math.max(1,...mon.map(m=>m[1].f));
+ return `<h2>Faturamento e Lucro</h2>${perSel()}<div class="grid">${kpi('Faturamento',brl(fat))}${kpi('Custo de compra',brl(comp))}${kpi('Reparos',brl(rep))}${kpi('Frete',brl(fre))}${kpi('Trocas (volta − investimento)',brl(tr),tr>=0?'pos':'neg')}${kpi('Marketing (Ads)',brl(ads))}${kpi('Lucro bruto',brl(lb),lb>=0?'pos':'neg')}${kpi('Lucro líquido',brl(ll),ll>=0?'pos':'neg')}${kpi('Margem líquida',(fat?ll/fat*100:0).toFixed(1)+'%',ll>=0?'pos':'neg')}</div>
+ <h3>Por mês</h3><div class="card tw"><table><tr><th>Mês</th><th>Vendas</th><th>Faturamento</th><th></th><th>Lucro bruto</th></tr>${mon.map(([m,x])=>`<tr><td>${m.slice(5)}/${m.slice(0,4)}</td><td>${x.u}</td><td>${brl(x.f)}</td><td style="width:30%"><div class="bar" style="width:${x.f/mx*100}%"></div></td><td class="${x.l>=0?'pos':'neg'}">${brl(x.l)}</td></tr>`).join('')||'<tr><td>Sem vendas registradas.</td></tr>'}</table></div>`}
+function mktV(){
+ const l=[...S.mkt].sort((a,b)=>(b.data||'').localeCompare(a.data||'')),t=l.reduce((s,a)=>s+(+a.valor||0),0);
+ return `<h2>Marketing (Ads)</h2><div class="card"><div class="two"><div><label>Data</label><input type="date" id="m_data" value="${new Date().toISOString().slice(0,10)}"></div><div><label>Canal (Meta, Google, Instagram…)</label><input id="m_canal"></div></div><label>Valor investido (R$)</label><input type="number" step="0.01" id="m_valor"><div class="row" style="margin-top:12px"><button class="b" onclick="addMkt()">Adicionar gasto</button></div></div>
+ <div class="grid" style="margin:12px 0">${kpi('Total investido',brl(t))}</div><div class="card tw"><table>${l.map(a=>`<tr><td>${esc(a.data)}</td><td>${esc(a.canal)}</td><td>${brl(a.valor)}</td><td><button class="b g" onclick="delMkt('${a.id}')">Remover</button></td></tr>`).join('')||'<tr><td>Nenhum gasto registrado.</td></tr>'}</table></div>`}
+function addMkt(){const v=+$('#m_valor').value;if(!v){toast('Informe o valor');return}S.mkt.push({id:'m'+Date.now(),data:$('#m_data').value,canal:$('#m_canal').value,valor:v});save();render()}
+function delMkt(id){S.mkt=S.mkt.filter(a=>a.id!==id);save();render()}
+function integV(){
+ const data=JSON.stringify(S.devices.map(d=>{const c={...d};delete c.fotos;c.lucro=lucro(d);return c}),null,2);
+ return `<h2>API e Webhook</h2><div class="card"><label>URL da API</label><input id="i_api" value="${esc(S.cfg.api)}" placeholder="https://"><label>URL do Webhook</label><input id="i_hook" value="${esc(S.cfg.hook)}" placeholder="https://"><div class="row" style="margin-top:12px"><button class="b" onclick="S.cfg={api:$('#i_api').value,hook:$('#i_hook').value};save();toast('Configuração salva')">Salvar</button></div>
+ <p style="color:var(--mu)">Estas URLs ficam guardadas aqui como referência. Esta página publicada não consegue enviar dados para outros sites; para a integração automática, é preciso um backend (posso montar esse código para você).</p></div>
+ <h3>Dados dos aparelhos (JSON, sem fotos)</h3><div class="card"><pre>${esc(data)}</pre></div>`}
+render();
+</script></body></html>
