@@ -32,22 +32,24 @@ const $=s=>document.querySelector(s),
 esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
 brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),
 wn=s=>{s=(s||'').replace(/\D/g,'');return s&&s.length<=11?'55'+s:s};
+const A=new URLSearchParams(location.search).get('a'),AT=!!A;
+if(AT){const m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m)}
 let L={},P=[],num='';
 function card(d){
- const f=(d.fotos||[]).filter(u=>/^https?:/.test(u)),ord='Olá! Tenho interesse em encomendar: '+(d.modelo||'')+' '+(d.cor||'')+' ('+brl(d.venda)+'). Ainda está disponível?';
- return `<div class="pc">${f[0]?`<img class="m" src="${esc(f[0])}" alt="">`:'<div class="ph">📱</div>'}${f.length>1?`<div class="ts">${f.map(u=>`<img src="${esc(u)}" alt="" onclick="this.parentNode.previousElementSibling.src=this.src">`).join('')}</div>`:''}<div class="bd"><b>${esc(d.modelo)||'Produto'}</b><div class="chips">${d.cor?`<span class="chip">🎨 ${esc(d.cor)}</span>`:''}${d.bateria?`<span class="chip">🔋 ${d.bateria}%</span>`:''}${d.nand?`<span class="chip">💾 ${d.nand} GB</span>`:''}</div><div class="price">${brl(d.venda)}${+d.venda_atacado?' <small style="font-size:12px;font-weight:400;color:var(--mu)">varejo</small>':''}</div>${+d.venda_atacado?`<div class="chip" style="width:fit-content">Atacado: ${brl(d.venda_atacado)}</div>`:''}${num?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(ord)}">Encomendar no WhatsApp</a>`:''}</div></div>`}
+ const f=(d.fotos||[]).filter(u=>/^https?:/.test(u)),ord='Olá! Tenho interesse em encomendar'+(AT?' no atacado':'')+': '+(d.modelo||'')+' '+(d.cor||'')+' ('+brl(d.venda)+'). Ainda está disponível?';
+ return `<div class="pc">${f[0]?`<img class="m" src="${esc(f[0])}" alt="">`:'<div class="ph">📱</div>'}${f.length>1?`<div class="ts">${f.map(u=>`<img src="${esc(u)}" alt="" onclick="this.parentNode.previousElementSibling.src=this.src">`).join('')}</div>`:''}<div class="bd"><b>${esc(d.modelo)||'Produto'}</b><div class="chips">${d.cor?`<span class="chip">🎨 ${esc(d.cor)}</span>`:''}${d.bateria?`<span class="chip">🔋 ${d.bateria}%</span>`:''}${d.nand?`<span class="chip">💾 ${d.nand} GB</span>`:''}</div><div class="price">${brl(d.venda)}${AT?' <small style="font-size:12px;font-weight:400;color:var(--mu)">atacado</small>':''}</div>${num?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(ord)}">Encomendar no WhatsApp</a>`:''}</div></div>`}
 function grid(){
  const q=($('#q')||{value:''}).value.toLowerCase(),it=P.filter(d=>((d.modelo||'')+' '+(d.cor||'')).toLowerCase().includes(q));
  $('#cnt').textContent=it.length+(it.length===1?' produto':' produtos');
  $('#pg').innerHTML=it.map(card).join('')||'<p style="padding:6px">Nenhum produto disponível no momento.</p>'}
 (async()=>{
- const [a,b]=await Promise.all([sb.from('loja_publica').select('*').limit(1),sb.from('catalogo_publico').select('*')]);
+ const [a,b]=await Promise.all([sb.from('loja_publica').select('*').limit(1),AT?sb.rpc('catalogo_atacado',{codigo:A}):sb.from('catalogo_publico').select('*')]);
  if(b.error){$('#app').innerHTML='<p style="padding:20px">Não foi possível carregar o catálogo agora. Tente novamente em instantes.</p>';return}
- L=(a.data&&a.data[0])||{};P=b.data||[];num=wn(L.wa);
+ L=(a.data&&a.data[0])||{};P=(b.data||[]).map(d=>AT?{...d,venda:d.venda_atacado}:d);num=wn(L.wa);
  if(L.cor)document.documentElement.style.setProperty('--sc',L.cor);
  if(L.cor_preco)document.documentElement.style.setProperty('--pc',L.cor_preco);
  document.title=L.loja||'Catálogo';
  const hello='https://wa.me/'+num+'?text='+encodeURIComponent('Olá! Vi o catálogo e gostaria de mais informações.');
- $('#app').innerHTML=`<div class="hero"><h1>${esc(L.loja||'Nossa loja')}</h1><p>${esc(L.msg||'Confira os aparelhos disponíveis')}</p>${num?`<a href="${hello}" target="_blank" rel="noopener">💬 Fale conosco no WhatsApp</a>`:''}</div><div class="sbar"><b id="cnt"></b><input id="q" type="search" placeholder="Buscar modelo ou cor" oninput="grid()"></div><div class="pg" id="pg"></div><div class="sft">${esc(L.loja||'')} · Atendimento pelo WhatsApp</div>${num?`<a class="wfab" target="_blank" rel="noopener" href="${hello}">💬</a>`:''}`;
+ $('#app').innerHTML=`<div class="hero"><h1>${esc(L.loja||'Nossa loja')}${AT?' · Atacado':''}</h1><p>${esc(L.msg||'Confira os aparelhos disponíveis')}</p>${num?`<a href="${hello}" target="_blank" rel="noopener">💬 Fale conosco no WhatsApp</a>`:''}</div><div class="sbar"><b id="cnt"></b><input id="q" type="search" placeholder="Buscar modelo ou cor" oninput="grid()"></div><div class="pg" id="pg"></div><div class="sft">${esc(L.loja||'')} · Atendimento pelo WhatsApp</div>${num?`<a class="wfab" target="_blank" rel="noopener" href="${hello}">💬</a>`:''}`;
  grid()})();
 </script></body></html>
