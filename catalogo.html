@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catálogo</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#f5f6f8;--sf:#fff;--tx:#1b1f27;--mu:#667085;--bd:#e3e6ec;--sc:#0f766e;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#12141a;--sf:#1b1e27;--tx:#eceef3;--mu:#9aa3b2;--bd:#2c3140;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px)}
+#app{max-width:1100px;margin:0 auto;background:var(--sf);min-height:100vh}
+.hero{background:linear-gradient(135deg,var(--sc),color-mix(in srgb,var(--sc) 55%,#000));color:#fff;padding:42px 22px;text-align:center}
+.hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:0 0 18px;opacity:.92}
+.hero a{background:#25d366;color:#fff;text-decoration:none;padding:11px 22px;border-radius:99px;font-weight:600;display:inline-block}
+.sbar{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.sbar input{max-width:320px;width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;padding:18px}
+.pc{border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--sf)}
+.pc img.m,.pc .ph{width:100%;aspect-ratio:1;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:40px;background:var(--bg)}
+.ts{display:flex;gap:5px;flex-wrap:wrap;padding:8px 12px 0}.ts img{width:40px;height:40px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--bd)}
+.bd{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}.bd b{font-size:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{font-size:12px;background:var(--bg);border:1px solid var(--bd);border-radius:99px;padding:2px 9px}
+.price{font-size:22px;font-weight:700;color:var(--sc)}
+.wa{background:#25d366;color:#fff;text-align:center;text-decoration:none;padding:10px;border-radius:10px;font-weight:600;margin-top:auto}
+.wfab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#25d366;color:#fff;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;text-decoration:none;box-shadow:0 4px 14px #0004}
+.sft{padding:16px;text-align:center;color:var(--mu);font-size:13px;border-top:1px solid var(--bd)}
+</style></head><body>
+<div id="app"><p style="padding:20px">Carregando…</p></div>
+<script>
+const sb=supabase.createClient('https://biwjknrvesruvfasghgc.supabase.co','sb_publishable_69RJSN9tFP9qgKzrGZfxFQ_hETwImEL');
+const $=s=>document.querySelector(s),
+esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
+brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),
+wn=s=>{s=(s||'').replace(/\D/g,'');return s&&s.length<=11?'55'+s:s};
+let L={},P=[],num='';
+function card(d){
+ const f=(d.fotos||[]).filter(u=>/^https?:/.test(u)),ord='Olá! Tenho interesse em encomendar: '+(d.modelo||'')+' '+(d.cor||'')+' ('+brl(d.venda)+'). Ainda está disponível?';
+ return `<div class="pc">${f[0]?`<img class="m" src="${esc(f[0])}" alt="">`:'<div class="ph">📱</div>'}${f.length>1?`<div class="ts">${f.map(u=>`<img src="${esc(u)}" alt="" onclick="this.parentNode.previousElementSibling.src=this.src">`).join('')}</div>`:''}<div class="bd"><b>${esc(d.modelo)||'Produto'}</b><div class="chips">${d.cor?`<span class="chip">🎨 ${esc(d.cor)}</span>`:''}${d.bateria?`<span class="chip">🔋 ${d.bateria}%</span>`:''}${d.nand?`<span class="chip">💾 ${d.nand} GB</span>`:''}</div><div class="price">${brl(d.venda)}</div>${num?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(ord)}">Encomendar no WhatsApp</a>`:''}</div></div>`}
+function grid(){
+ const q=($('#q')||{value:''}).value.toLowerCase(),it=P.filter(d=>((d.modelo||'')+' '+(d.cor||'')).toLowerCase().includes(q));
+ $('#cnt').textContent=it.length+(it.length===1?' produto':' produtos');
+ $('#pg').innerHTML=it.map(card).join('')||'<p style="padding:6px">Nenhum produto disponível no momento.</p>'}
+(async()=>{
+ const [a,b]=await Promise.all([sb.from('loja_publica').select('*').limit(1),sb.from('catalogo_publico').select('*')]);
+ if(b.error){$('#app').innerHTML='<p style="padding:20px">Não foi possível carregar o catálogo agora. Tente novamente em instantes.</p>';return}
+ L=(a.data&&a.data[0])||{};P=b.data||[];num=wn(L.wa);
+ if(L.cor)document.documentElement.style.setProperty('--sc',L.cor);
+ document.title=L.loja||'Catálogo';
+ const hello='https://wa.me/'+num+'?text='+encodeURIComponent('Olá! Vi o catálogo e gostaria de mais informações.');
+ $('#app').innerHTML=`<div class="hero"><h1>${esc(L.loja||'Nossa loja')}</h1><p>${esc(L.msg||'Confira os aparelhos disponíveis')}</p>${num?`<a href="${hello}" target="_blank" rel="noopener">💬 Fale conosco no WhatsApp</a>`:''}</div><div class="sbar"><b id="cnt"></b><input id="q" type="search" placeholder="Buscar modelo ou cor" oninput="grid()"></div><div class="pg" id="pg"></div><div class="sft">${esc(L.loja||'')} · Atendimento pelo WhatsApp</div>${num?`<a class="wfab" target="_blank" rel="noopener" href="${hello}">💬</a>`:''}`;
+ grid()})();
+</script></body></html>

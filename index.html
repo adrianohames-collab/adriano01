@@ -54,17 +54,56 @@ a.b{background:var(--ac);color:#fff;border-radius:8px;padding:9px 14px;text-deco
 .sft{padding:16px;text-align:center;color:var(--mu);font-size:13px;border-top:1px solid var(--bd)}
 pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px}
 @media(max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--bd)}nav h1{display:none}nav button{width:auto;white-space:nowrap;padding:8px 10px}main{padding:14px}.two{grid-template-columns:1fr}}
-</style></head><body>
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script></head><body>
 <nav id="nav"></nav><main id="app"></main><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
 const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S={devices:[],mkt:[],cfg:{api:'',hook:''}},view='aparelhos',editing=null,tab=0,period='all',photos=[],tphotos=[],q='',cEdit=null,cdelOk=false,catClient=false,catCfg=false,confirmDel=false;
-try{const r=localStorage.getItem('gs1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+
 S.clients=S.clients||[];S.sales=S.sales||[];S.cat=S.cat||{loja:'',wa:'',msg:''};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
-function save(){try{localStorage.setItem('gs1',JSON.stringify(S));return true}catch(e){toast('Sem espaço para salvar. Remova fotos ou aparelhos antigos.');return false}}
+const SB_URL='https://biwjknrvesruvfasghgc.supabase.co',SB_KEY='sb_publishable_69RJSN9tFP9qgKzrGZfxFQ_hETwImEL';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const CAT_URL=location.href.split('#')[0].replace(/[^\/]*$/,'')+'catalogo.html';
+const TB=[['devices','produtos'],['clients','clientes'],['sales','vendas'],['mkt','marketing']];
+let snap={},syncing=false,again=false;
+const tsOf=o=>+String(o.id).slice(1)||0;
+async function loadAll(){
+ for(const [k,t] of TB){const {data,error}=await sb.from(t).select('id,dados');if(error)throw error;S[k]=data.map(r=>r.dados).sort((a,b)=>tsOf(b)-tsOf(a));data.forEach(r=>snap[t+r.id]=JSON.stringify(r.dados))}
+ const {data:cf,error:e2}=await sb.from('config').select('chave,dados');if(e2)throw e2;
+ (cf||[]).forEach(r=>{if(r.chave==='catalogo')S.cat=Object.assign({loja:'',wa:'',msg:''},r.dados);if(r.chave==='integ')S.cfg=Object.assign({api:'',hook:''},r.dados);snap['config'+r.chave]=JSON.stringify(r.dados)})}
+async function upl(d,arr){for(let i=0;i<arr.length;i++){if(String(arr[i]).startsWith('data:')){const blob=await(await fetch(arr[i])).blob(),path=d.id+'-'+Date.now()+'-'+i+'.jpg',{error}=await sb.storage.from('fotos').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;arr[i]=sb.storage.from('fotos').getPublicUrl(path).data.publicUrl}}}
+async function sync(){
+ if(syncing){again=true;return}syncing=true;
+ try{
+  for(const d of S.devices){await upl(d,d.fotos||[]);await upl(d,d.trocaFotos||[])}
+  for(const [k,t] of TB){
+   const cur={};S[k].forEach(o=>cur[o.id]=o);
+   const rows=Object.keys(cur).filter(id=>snap[t+id]!==JSON.stringify(cur[id])).map(id=>({id,dados:cur[id]}));
+   if(rows.length){const {error}=await sb.from(t).upsert(rows);if(error)throw error;rows.forEach(r=>snap[t+r.id]=JSON.stringify(r.dados))}
+   const gone=Object.keys(snap).filter(x=>x.startsWith(t)&&!cur[x.slice(t.length)]).map(x=>x.slice(t.length));
+   if(gone.length){const {error}=await sb.from(t).delete().in('id',gone);if(error)throw error;gone.forEach(id=>delete snap[t+id])}
+  }
+  for(const [ch,v] of [['catalogo',S.cat],['integ',S.cfg]]){const j=JSON.stringify(v);if(snap['config'+ch]!==j){const {error}=await sb.from('config').upsert({chave:ch,dados:v});if(error)throw error;snap['config'+ch]=j}}
+ }catch(e){toast('Erro ao salvar na nuvem: '+(e.message||e))}
+ syncing=false;if(again){again=false;sync()}}
+function save(){sync();return true}
+async function logout(){await sb.auth.signOut();location.reload()}
+function loginV(){return `<div class="card" style="max-width:360px;margin:60px auto"><h2>Entrar</h2><label>E-mail</label><input id="l_em" type="email" autocomplete="username"><label>Senha</label><input id="l_pw" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"><div class="row" style="margin-top:14px"><button class="b" onclick="doLogin()">Entrar</button></div><small id="l_err" class="neg"></small></div>`}
+async function doLogin(){const {error}=await sb.auth.signInWithPassword({email:$('#l_em').value.trim(),password:$('#l_pw').value});if(error){$('#l_err').textContent='E-mail ou senha incorretos.';return}start()}
+async function start(){
+ const {data}=await sb.auth.getSession();
+ if(!data.session){$('#nav').style.display='none';$('#app').innerHTML=loginV();return}
+ $('#app').innerHTML='<p>Carregando…</p>';
+ try{await loadAll();
+  const r=JSON.parse(localStorage.getItem('gs1')||'null');
+  if(r&&(r.devices||[]).length&&!S.devices.length&&!S.clients.length){S.devices=r.devices;S.clients=r.clients||[];S.sales=r.sales||[];S.mkt=r.mkt||[];S.cat=r.cat||S.cat;await sync();localStorage.removeItem('gs1');toast('Dados deste aparelho enviados para a nuvem')}
+ }catch(e){$('#app').innerHTML='<p>Erro ao carregar os dados: '+esc(e.message||e)+'. Confira se o código do banco foi executado no Supabase.</p>';return}
+ render()}
+
 const NAV=[['aparelhos','📱','Produtos'],['vender','🧾','Vender'],['clientes','👥','Clientes'],['catalogo','🛍️','Catálogo Online'],['vendas','🛒','Dashboard de Vendas'],['fatur','💰','Faturamento e Lucro'],['mkt','📣','Marketing (Ads)'],['integ','🔌','API e Webhook']];
 const trocaNet=d=>d.troca==='sim'?(d.trocaTipo==='volta'?1:d.trocaTipo==='invest'?-1:0)*(+d.trocaValor||0):0;
 const lucro=d=>(+d.venda||0)-(+d.compra||0)-(+d.reparo||0)-(+d.frete||0)+trocaNet(d);
@@ -72,7 +111,7 @@ const sold=()=>S.devices.filter(d=>d.status==='vendido');
 const inP=dt=>period==='all'||(dt||'').startsWith(period);
 function go(v){view=v;editing=null;cEdit=null;q='';render()}
 function render(){$('#nav').style.display=catClient?'none':'';
- $('#nav').innerHTML='<h1>📊 Gestão de Smartphones</h1>'+NAV.map(n=>`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('');
+ $('#nav').innerHTML='<h1>📊 Gestão de Smartphones</h1>'+NAV.map(n=>`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')+'<button onclick="logout()"><span>🚪</span>Sair</button>';
  $('#app').innerHTML=editing!==null?formV():({aparelhos:listV,vender:venderV,clientes:clientesV,catalogo:siteV,vendas:vendasV,fatur:faturV,mkt:mktV,integ:integV})[view]();
  if(editing!==null)showTab(tab);
 }
@@ -123,7 +162,7 @@ function saveSale(){const d=S.devices.find(x=>x.id===$('#s_dev').value),v=+$('#s
 function delSale(id){const s=S.sales.find(x=>x.id===id);if(!s)return;S.sales=S.sales.filter(x=>x.id!==id);const d=S.devices.find(x=>x.id===s.deviceId);if(d){d.status='estoque';d.dataVenda=''}save();render();toast('Venda cancelada; o aparelho voltou ao estoque')}
 const wn=s=>{s=(s||'').replace(/\D/g,'');return s&&s.length<=11?'55'+s:s};
 function prodTxt(d){return '📱 *'+((d.nome||'Produto')+' '+(d.modelo||'')).trim()+'*\n🔋 Bateria '+(d.bateria?d.bateria+'%':'–')+' | 💾 '+(d.nand?d.nand+' GB':'–')+'\n💰 '+brl(d.venda)}
-function catText(it){const c=S.cat;return '*'+(c.loja||'Catálogo de produtos')+'*\n'+(c.msg?c.msg+'\n':'')+'\n'+it.map((d,i)=>(i+1)+'. '+prodTxt(d)).join('\n\n')+'\n\nPara encomendar, responda esta mensagem com o número do produto.'}
+function catText(it){const c=S.cat;return '*'+(c.loja||'Catálogo de produtos')+'*\n'+(c.msg?c.msg+'\n':'')+'\n'+it.map((d,i)=>(i+1)+'. '+prodTxt(d)).join('\n\n')+'\n\n🔗 Veja o catálogo completo, com fotos: '+CAT_URL+'\n\nPara encomendar, responda esta mensagem com o número do produto.'}
 function saveCat(){S.cat={loja:$('#k_loja').value,wa:$('#k_wa').value,msg:$('#k_msg').value,cor:$('#k_cor')?$('#k_cor').value:S.cat.cor};save();render();toast('Configuração salva')}
 function togCat(id){const d=S.devices.find(x=>x.id===id);if(d){d.oculto=!d.oculto;save();render()}}
 function copyCat(){const t=$('#cat_txt');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}toast(ok?'Texto copiado!':'Selecione o texto e copie')}
@@ -138,7 +177,7 @@ function siteV(){
  const items=(catClient?vis:all).filter(d=>((d.nome||'')+' '+(d.modelo||'')).toLowerCase().includes(ql));
  const hello='https://wa.me/'+num+'?text='+encodeURIComponent('Olá! Vi o catálogo e gostaria de mais informações.');
  const cfg=`<div class="card" style="margin-bottom:14px"><div class="two"><div><label>Nome da loja</label><input id="k_loja" value="${esc(c.loja)}"></div><div><label>WhatsApp da loja (com DDD)</label><input id="k_wa" inputmode="tel" placeholder="11999999999" value="${esc(c.wa)}"></div></div><label>Mensagem de apresentação</label><input id="k_msg" value="${esc(c.msg)}"><label>Cor do site</label><input type="color" id="k_cor" value="${esc(sc)}" style="height:42px"><div class="row" style="margin-top:12px"><button class="b" onclick="saveCat()">Salvar</button></div></div>`;
- const adm=catClient?'':`<div class="row"><button class="b g" onclick="catCfg=!catCfg;render()">⚙️ Configurar site</button><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">📤 Compartilhar no WhatsApp</a><button class="b g" onclick="copyCat()">Copiar texto</button><button class="b g" onclick="catClient=true;render()">Ver como cliente</button></div>${catCfg?cfg:''}<textarea id="cat_txt" readonly style="position:absolute;left:-9999px">${esc(txt)}</textarea>`;
+ const adm=catClient?'':`<div class="row"><button class="b g" onclick="catCfg=!catCfg;render()">⚙️ Configurar site</button><a class="b" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">📤 Compartilhar no WhatsApp</a><button class="b g" onclick="copyCat()">Copiar texto</button><button class="b g" onclick="catClient=true;render()">Ver como cliente</button></div>${catCfg?cfg:''}<p>🔗 Link público para os clientes: <a href="${CAT_URL}" target="_blank" rel="noopener">${CAT_URL}</a></p><textarea id="cat_txt" readonly style="position:absolute;left:-9999px">${esc(txt)}</textarea>`;
  const cards=items.map(d=>{const f=d.fotos||[],ord='Olá! Tenho interesse em encomendar: '+(d.nome||'')+' '+(d.modelo||'')+' ('+brl(d.venda)+'). Ainda está disponível?';
  return `<div class="pc" style="${d.oculto?'opacity:.5':''}">${f[0]?`<img class="m" src="${f[0]}" alt="">`:'<div class="ph">📱</div>'}${f.length>1?`<div class="ts">${f.map(p=>`<img src="${p}" alt="" onclick="this.parentNode.previousElementSibling.src=this.src">`).join('')}</div>`:''}<div class="bd"><b style="font-size:16px">${esc(d.nome)||'Produto'}</b><div style="display:flex;gap:6px;flex-wrap:wrap">${d.modelo?`<span class="chip">🎨 ${esc(d.modelo)}</span>`:''}${d.bateria?`<span class="chip">🔋 ${d.bateria}%</span>`:''}${d.nand?`<span class="chip">💾 ${d.nand} GB</span>`:''}</div><div class="price">${brl(d.venda)}</div>${num?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(ord)}">Encomendar no WhatsApp</a>`:`<button class="b g" onclick="toast('Informe o WhatsApp da loja em Configurar site')">Encomendar no WhatsApp</button>`}${catClient?'':`<div class="row" style="margin:0"><a class="b g" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(prodTxt(d))}">Compartilhar</a><button class="b g" onclick="togCat('${d.id}')">${d.oculto?'Mostrar':'Ocultar'}</button></div>`}</div></div>`}).join('');
  const site=`<div class="site" style="--sc:${esc(sc)}"><div class="hero"><h1>${esc(c.loja||'Nossa loja')}</h1><p>${esc(c.msg||'Confira os aparelhos disponíveis')}</p>${num?`<a href="${hello}" target="_blank" rel="noopener">💬 Fale conosco no WhatsApp</a>`:''}</div><div class="sbar"><b>${items.length} ${items.length===1?'produto':'produtos'}</b><input type="search" placeholder="Buscar modelo ou cor" value="${esc(q)}" oninput="sq(this.value)"></div><div class="pg">${cards||'<p>Nenhum produto disponível no momento.</p>'}</div><div class="sft">${esc(c.loja||'')} · Atendimento pelo WhatsApp</div></div>${num?`<a class="wfab" target="_blank" rel="noopener" href="${hello}" title="WhatsApp">💬</a>`:''}${catClient?'<div class="row" style="margin-top:14px"><button class="b g" onclick="catClient=false;render()">Sair do modo cliente</button></div>':''}`;
@@ -214,5 +253,5 @@ function integV(){
  return `<h2>API e Webhook</h2><div class="card"><label>URL da API</label><input id="i_api" value="${esc(S.cfg.api)}" placeholder="https://"><label>URL do Webhook</label><input id="i_hook" value="${esc(S.cfg.hook)}" placeholder="https://"><div class="row" style="margin-top:12px"><button class="b" onclick="S.cfg={api:$('#i_api').value,hook:$('#i_hook').value};save();toast('Configuração salva')">Salvar</button></div>
  <p style="color:var(--mu)">Estas URLs ficam guardadas aqui como referência. Esta página publicada não consegue enviar dados para outros sites; para a integração automática, é preciso um backend (posso montar esse código para você).</p></div>
  <h3>Dados dos aparelhos (JSON, sem fotos)</h3><div class="card"><pre>${esc(data)}</pre></div>`}
-render();
+start();
 </script></body></html>
