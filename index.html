@@ -128,9 +128,13 @@ const Q=d=>(d.qtd===undefined||d.qtd===''||d.qtd===null)?1:(+d.qtd||0);
 const lucro=d=>((+d.venda||0)-(+d.compra||0)-(+d.reparo||0)-(+d.frete||0))*Q(d)+trocaNet(d);
 const sold=()=>S.devices.filter(d=>d.status==='vendido');
 const inP=dt=>period==='all'||(dt||'').startsWith(period);
+let navEd=false;
+function navList(){const m=(S.cfg&&S.cfg.menu)||[];const by=Object.fromEntries(NAV.map(n=>[n[0],n]));const out=m.filter(k=>by[k]).map(k=>by[k]);NAV.forEach(n=>{if(!m.includes(n[0]))out.push(n)});return out}
+function navMove(k,d){const l=navList().map(n=>n[0]),i=l.indexOf(k),j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];S.cfg.menu=l;save();render()}
+function navReset(){delete S.cfg.menu;save();render()}
 function go(v){view=v;editing=null;cEdit=null;q='';garSale=null;hEdit=null;render()}
 function render(){$('#nav').style.display=catClient?'none':'';
- $('#nav').innerHTML='<h1>📊 Gestão de Smartphones</h1>'+NAV.map(n=>`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')+'<button onclick="logout()"><span>🚪</span>Sair</button>';
+ $('#nav').innerHTML='<h1>📊 Gestão de Smartphones</h1>'+navList().map((n,i,a)=>navEd?`<div style="display:flex;gap:4px;align-items:stretch"><button style="flex:1" class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button><button style="width:42px;flex:none;padding:0;text-align:center" ${i?'':'disabled'} onclick="navMove('${n[0]}',-1)">▲</button><button style="width:42px;flex:none;padding:0;text-align:center" ${i<a.length-1?'':'disabled'} onclick="navMove('${n[0]}',1)">▼</button></div>`:`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')+`<button onclick="navEd=!navEd;render()"><span>${navEd?'✅':'↕️'}</span>${navEd?'Concluir organização':'Organizar menu'}</button>`+(navEd?`<button onclick="navReset()"><span>↩️</span>Restaurar ordem original</button>`:'')+'<button onclick="logout()"><span>🚪</span>Sair</button>';
  $('#app').innerHTML=editing!==null?formV():({aparelhos:listV,vender:venderV,clientes:()=>clientesV('varejo'),atacado:()=>clientesV('atacado'),catalogo:siteV,vendas:vendasV,fatur:faturV,desp:despV,garantia:garV,hist:histV,socios:socV,integ:integV})[view]();
  if(editing!==null)showTab(tab);bnInit();
 }
