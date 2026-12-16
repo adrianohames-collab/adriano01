@@ -68,7 +68,8 @@ a.b{background:var(--ac);color:#fff;border-radius:8px;padding:9px 14px;text-deco
 pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px}
 @media(max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--bd)}nav h1{display:none}nav button{width:auto;white-space:nowrap;padding:8px 10px}main{padding:14px}.two{grid-template-columns:1fr}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script></head><body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script></head><body>
 <nav id="nav"></nav><main id="app"></main><div id="syncb" style="display:none;position:fixed;top:0;left:0;right:0;background:#b91c1c;color:#fff;padding:8px 12px;z-index:20;font-size:13px"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -300,7 +301,7 @@ function saveGarCfg(){S.gar=Object.assign({},S.gar,{logo:gLogo,nome:$('#g_nome')
 function docV(sl){
  const G=S.gar,v=Object.assign({num:'',dataEntrega:sl.data,dataEmissao:new Date().toISOString().slice(0,10),prazo:G.prazo,imei:'',cobre:G.cobre,naoCobre:G.naoCobre,obs:''},sl.garantia||{});
  gDraft=v;
- return `<h2>Garantia · ${esc(cliNome(sl.clienteId))}</h2>${G.nome?'':'<p style="color:var(--bad)">Preencha o nome, o telefone e o logo da loja para aparecerem no termo. <button class="b g" onclick="openGarCfg()">Abrir dados da loja</button></p>'}<div class="card" style="margin-bottom:14px"><div class="two"><div><label>Data da entrega</label><input type="date" id="gf_ent" value="${esc(v.dataEntrega)}" oninput="gUpd()"></div><div><label>Data de emissão</label><input type="date" id="gf_emi" value="${esc(v.dataEmissao)}" oninput="gUpd()"></div><div><label>Prazo (dias)</label><input type="number" id="gf_prazo" value="${esc(v.prazo)}" oninput="gUpd()"></div><div><label>IMEI / Nº de série</label><input id="gf_imei" value="${esc(v.imei)}" oninput="gUpd()"></div></div><label>O que a garantia cobre (editável)</label><textarea id="gf_cobre" rows="4" oninput="gUpd()">${esc(v.cobre)}</textarea><label>O que a garantia não cobre (editável)</label><textarea id="gf_nao" rows="4" oninput="gUpd()">${esc(v.naoCobre)}</textarea><label>Laudo / observações do aparelho (editável)</label><textarea id="gf_obs" rows="3" oninput="gUpd()">${esc(v.obs)}</textarea><div class="row" style="margin-top:12px"><button class="b" onclick="gSave()">💾 Salvar garantia</button><button class="b" style="background:#25d366" onclick="gSend()">📲 Enviar por WhatsApp</button><button class="b g" onclick="gPrint()">🖨️ Imprimir / Salvar PDF</button><button class="b g" onclick="garSale=null;render()">Voltar</button></div><div id="gwa" style="margin-top:12px"></div></div><div id="gdoc">${gDoc(sl,v)}</div>`}
+ return `<h2>Garantia · ${esc(cliNome(sl.clienteId))}</h2>${G.nome?'':'<p style="color:var(--bad)">Preencha o nome, o telefone e o logo da loja para aparecerem no termo. <button class="b g" onclick="openGarCfg()">Abrir dados da loja</button></p>'}<div class="card" style="margin-bottom:14px"><div class="two"><div><label>Data da entrega</label><input type="date" id="gf_ent" value="${esc(v.dataEntrega)}" oninput="gUpd()"></div><div><label>Data de emissão</label><input type="date" id="gf_emi" value="${esc(v.dataEmissao)}" oninput="gUpd()"></div><div><label>Prazo (dias)</label><input type="number" id="gf_prazo" value="${esc(v.prazo)}" oninput="gUpd()"></div><div><label>IMEI / Nº de série</label><input id="gf_imei" value="${esc(v.imei)}" oninput="gUpd()"></div></div><label>O que a garantia cobre (editável)</label><textarea id="gf_cobre" rows="4" oninput="gUpd()">${esc(v.cobre)}</textarea><label>O que a garantia não cobre (editável)</label><textarea id="gf_nao" rows="4" oninput="gUpd()">${esc(v.naoCobre)}</textarea><label>Laudo / observações do aparelho (editável)</label><textarea id="gf_obs" rows="3" oninput="gUpd()">${esc(v.obs)}</textarea><div class="row" style="margin-top:12px"><button class="b" onclick="gSave()">💾 Salvar garantia</button><button class="b" style="background:#25d366" onclick="gPdf()">📲 Enviar PDF por WhatsApp</button><button class="b g" onclick="gPrint()">🖨️ Imprimir / Salvar PDF</button><button class="b g" onclick="garSale=null;render()">Voltar</button></div><div id="gwa" style="margin-top:12px"></div></div><div id="gdoc">${gDoc(sl,v)}</div>`}
 function gDoc(sl,v){
  const d=S.devices.find(x=>x.id===sl.deviceId)||{},c=S.clients.find(x=>x.id===sl.clienteId)||{},G=S.gar,fim=addDias(v.dataEmissao,v.prazo),num=v.num||'(a emitir)',nl=t=>esc(t).replace(/\n/g,'<br>');
  return `<div class="gd"><div class="gh">${G.logo?`<img src="${esc(G.logo)}" alt="">`:''}<div><b style="font-size:20px">${esc(G.nome||'Nome da loja')}</b><br>${[G.tel&&'Tel/WhatsApp: '+esc(G.tel),G.mail&&esc(G.mail),G.end&&esc(G.end),G.cnpj&&'CNPJ: '+esc(G.cnpj)].filter(Boolean).join('<br>')}</div></div>
@@ -317,20 +318,56 @@ function gRead(){const g=gDraft;g.dataEntrega=$('#gf_ent').value;g.dataEmissao=$
 function gUpd(){gRead();const sl=S.sales.find(x=>x.id===garSale);if(sl)$('#gdoc').innerHTML=gDoc(sl,gDraft)}
 function gSave(){gRead();const sl=S.sales.find(x=>x.id===garSale);if(!sl)return false;if(!gDraft.num)gDraft.num='G-'+String(Math.max(0,...S.sales.map(x=>+((x.garantia||{}).num||'').slice(2)||0))+1).padStart(4,'0');sl.garantia=Object.assign({},gDraft);save();gUpd();toast('Garantia salva!');return true}
 function gPrint(){if(gSave())setTimeout(()=>window.print(),150)}
-async function waitSync(){for(let i=0;i<80&&(syncing||again);i++)await new Promise(r=>setTimeout(r,250))}
-function garUrl(tok){const b=catUrl().split('?')[0];return (/catalogo\.html$/.test(b)?b.replace(/catalogo\.html$/,'garantia.html'):CAT_URL.replace(/catalogo\.html$/,'garantia.html'))+'?g='+encodeURIComponent(tok)}
-async function gSend(){
+let gFile=null,gTxt='';
+async function imgData(src){
+ try{let url=src;if(!/^data:/.test(src)){const r=await fetch(src);if(!r.ok)return null;const bl=await r.blob();url=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl)})}
+ return await new Promise(res=>{const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);res({url:cv.toDataURL('image/png'),w:im.width,h:im.height})};im.onerror=()=>res(null);im.src=url})}catch(e){return null}}
+async function buildPdf(sl,v){
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),G=S.gar,d=S.devices.find(x=>x.id===sl.deviceId)||{},c=S.clients.find(x=>x.id===sl.clienteId)||{};
+ const W=210,M=15,CW=W-2*M,fim=addDias(v.dataEmissao,v.prazo);let y=M;
+ const room=h=>{if(y+h>282){doc.addPage();y=M}};
+ const wrap=(t,w)=>{const o=[];String(t==null?'':t).split(/\r?\n/).forEach(p=>doc.splitTextToSize(p||' ',w).forEach(l=>o.push(l)));return o};
+ let tx=M;
+ if(G.logo){const im=await imgData(G.logo);if(im){let h=20,w=im.w/im.h*h;if(w>50){w=50;h=im.h/im.w*w}try{doc.addImage(im.url,'PNG',M,y,w,h);tx=M+w+6}catch(e){}}}
+ doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(G.nome||'Loja',tx,y+6);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);
+ let cy=y+12;[G.tel&&'Tel/WhatsApp: '+G.tel,G.mail,G.end,G.cnpj&&'CNPJ: '+G.cnpj].filter(Boolean).forEach(t=>wrap(t,W-M-tx).forEach(l=>{doc.text(l,tx,cy);cy+=4.6}));
+ y=Math.max(y+22,cy)+2;doc.setLineWidth(.6);doc.line(M,y,W-M,y);y+=9;
+ doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('TERMO DE GARANTIA Nº '+(v.num||''),W/2,y,{align:'center'});y+=8;
+ doc.setFontSize(10);doc.setLineWidth(.2);
+ const block=(titulo,linhas,fill)=>{
+  const L=[];linhas.forEach(t=>wrap(t,CW-8).forEach(l=>L.push(l)));
+  const h=L.length*4.7+11;room(h);
+  if(fill){doc.setFillColor(255,247,224);doc.rect(M,y,CW,h,'FD')}else doc.rect(M,y,CW,h);
+  doc.setFont('helvetica','bold');doc.text(titulo,M+4,y+6);doc.setFont('helvetica','normal');
+  L.forEach((l,i)=>doc.text(l,M+4,y+11.5+i*4.7));y+=h+3};
+ block('Dados do cliente',['Nome: '+(c.nome||'-'),'CPF/CNPJ: '+(c.cpf||'-'),'Telefone: '+(c.telefone||'-'),'Endereço: '+(c.endereco||'-')]);
+ block('Dados do produto',['Modelo: '+(d.nome||'-'),'Cor: '+(d.modelo||'-'),'Armazenamento: '+(d.nand?d.nand+' GB':'-')+'     Saúde da bateria: '+(d.bateria?d.bateria+'%':'-'),'IMEI / Nº de série: '+(v.imei||'-')]);
+ block('Datas',['Data da entrega: '+fd(v.dataEntrega),'Data de emissão da garantia: '+fd(v.dataEmissao),'Prazo: '+v.prazo+' dias     Válida até: '+fd(fim)]);
+ block('ATENÇÃO',['A garantia começa a contar a partir da data de emissão deste termo ('+fd(v.dataEmissao)+'), e não da data da compra ou da entrega do aparelho. O prazo de '+v.prazo+' dias termina em '+fd(fim)+'.'],true);
+ block('O que a garantia cobre',[v.cobre||'-']);
+ block('O que a garantia não cobre',[v.naoCobre||'-']);
+ if(v.obs)block('Laudo / observações',[v.obs]);
+ room(40);y+=24;doc.setLineWidth(.3);
+ doc.line(M,y,M+75,y);doc.line(W-M-75,y,W-M,y);
+ doc.text(G.nome||'Loja',M+37.5,y+5,{align:'center'});doc.text(c.nome||'Cliente',W-M-37.5,y+5,{align:'center'});
+ return doc.output('blob')}
+function gBtns(num){
+ const can=!!(navigator.canShare&&gFile&&navigator.canShare({files:[gFile]}));
+ return (can?`<button class="b" style="background:#25d366" onclick="gShare()">📲 Enviar PDF pelo WhatsApp</button>`:`<a class="b" style="background:#25d366;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${num?esc(num):''}?text=${encodeURIComponent(gTxt)}" onclick="gDownload()">💬 Baixar PDF e abrir WhatsApp</a>`)+` <button class="b g" onclick="gDownload()">⬇️ Baixar PDF</button>`+(can?'':`<div style="margin-top:6px"><small style="color:var(--mu)">Este endereço ou aparelho não deixa anexar o PDF automaticamente (precisa de HTTPS, com cadeado). O PDF é baixado e o WhatsApp abre com a mensagem; é só anexar o arquivo na conversa.</small></div>`)}
+async function gPdf(){
  gRead();const sl=S.sales.find(x=>x.id===garSale);if(!sl)return;
- const box=$('#gwa');box.textContent='Preparando o link…';
- if(!gDraft.token)gDraft.token=genCod()+genCod();
- if(!gSave()){box.textContent='';return}
- await waitSync();
- const bar=$('#syncb');if(bar&&bar.style.display==='block'){box.textContent='';toast('Não foi possível salvar na nuvem; veja o aviso vermelho no topo.');return}
- const c=S.clients.find(x=>x.id===sl.clienteId)||{},d=S.devices.find(x=>x.id===sl.deviceId)||{},url=garUrl(gDraft.token),num=wn(c.telefone),
- nome=(c.nome||'').split(' ')[0],
- txt='Olá'+(nome?', '+nome:'')+'! Segue o termo de garantia do seu '+((d.nome||'aparelho')+' '+(d.modelo||'')).trim()+':\n'+url+'\n\nA garantia vale a partir de '+fd(gDraft.dataEmissao)+', por '+gDraft.prazo+' dias.'+(S.gar.nome?'\n\n'+S.gar.nome:'');
- box.innerHTML=`<a class="b" style="background:#25d366;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${num?esc(num):''}?text=${encodeURIComponent(txt)}">💬 Abrir WhatsApp${num?' do cliente':''}</a> <button class="b g" onclick="copyGar()">Copiar link</button><div style="margin-top:8px"><input id="gl" readonly value="${esc(url)}" onclick="this.select()"></div>${num?'':'<small style="color:var(--mu)">O cliente não tem telefone cadastrado: o WhatsApp vai abrir para você escolher o contato.</small>'}`}
-function copyGar(){const i=$('#gl');i.select();try{navigator.clipboard.writeText(i.value).then(()=>toast('Link copiado!'),()=>{document.execCommand('copy');toast('Link copiado!')})}catch(e){document.execCommand('copy');toast('Link copiado!')}}
+ if(!gSave())return;
+ const box=$('#gwa');box.textContent='Gerando o PDF…';
+ try{
+  if(!window.jspdf)throw new Error('a biblioteca de PDF não carregou; atualize a página e tente de novo');
+  const blob=await buildPdf(sl,gDraft),c=S.clients.find(x=>x.id===sl.clienteId)||{},d=S.devices.find(x=>x.id===sl.deviceId)||{},nome=(c.nome||'').split(' ')[0];
+  gFile=new File([blob],'Garantia-'+(gDraft.num||'')+'.pdf',{type:'application/pdf'});
+  gTxt='Olá'+(nome?', '+nome:'')+'! Segue o termo de garantia do seu '+((d.nome||'aparelho')+' '+(d.modelo||'')).trim()+' em PDF. A garantia vale a partir de '+fd(gDraft.dataEmissao)+', por '+gDraft.prazo+' dias.'+(S.gar.nome?'\n\n'+S.gar.nome:'');
+  box.innerHTML=gBtns(wn(c.telefone))
+ }catch(e){box.textContent='';toast('Erro ao gerar o PDF: '+(e.message||e))}}
+function gShare(){navigator.share({files:[gFile],title:'Termo de garantia',text:gTxt}).catch(e=>{if(e&&e.name!=='AbortError')toast('Não foi possível abrir o compartilhamento. Use Baixar PDF.')})}
+function gDownload(){if(!gFile)return;const u=URL.createObjectURL(gFile),a=document.createElement('a');a.href=u;a.download=gFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function integV(){
  const data=JSON.stringify(S.devices.map(d=>{const c={...d};delete c.fotos;c.lucro=lucro(d);return c}),null,2);
  return `<h2>API e Webhook</h2><div class="card"><label>URL da API</label><input id="i_api" value="${esc(S.cfg.api)}" placeholder="https://"><label>URL do Webhook</label><input id="i_hook" value="${esc(S.cfg.hook)}" placeholder="https://"><div class="row" style="margin-top:12px"><button class="b" onclick="S.cfg={api:$('#i_api').value,hook:$('#i_hook').value};save();toast('Configuração salva')">Salvar</button></div>
