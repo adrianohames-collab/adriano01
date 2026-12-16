@@ -122,16 +122,16 @@ async function start(){
  }catch(e){$('#app').innerHTML='<p>Erro ao carregar os dados: '+esc(e.message||e)+'. Confira se o código do banco foi executado no Supabase.</p>';return}
  render()}
 
-const NAV=[['aparelhos','📱','Produtos'],['vender','🧾','Vender'],['garantia','📄','Garantia'],['clientes','👥','Consumidor Final'],['atacado','🏬','Atacado'],['catalogo','🛍️','Catálogo Online'],['vendas','🛒','Dashboard de Vendas'],['fatur','💰','Faturamento e Lucro'],['desp','💸','Despesas'],['integ','🔌','API e Webhook']];
+const NAV=[['aparelhos','📱','Produtos'],['vender','🧾','Vender'],['hist','📜','Histórico de Vendas'],['garantia','📄','Garantia'],['clientes','👥','Consumidor Final'],['atacado','🏬','Atacado'],['catalogo','🛍️','Catálogo Online'],['vendas','🛒','Dashboard de Vendas'],['fatur','💰','Faturamento e Lucro'],['desp','💸','Despesas'],['integ','🔌','API e Webhook']];
 const trocaNet=d=>d.troca==='sim'?(d.trocaTipo==='volta'?1:d.trocaTipo==='invest'?-1:0)*(+d.trocaValor||0):0;
 const Q=d=>(d.qtd===undefined||d.qtd===''||d.qtd===null)?1:(+d.qtd||0);
 const lucro=d=>((+d.venda||0)-(+d.compra||0)-(+d.reparo||0)-(+d.frete||0))*Q(d)+trocaNet(d);
 const sold=()=>S.devices.filter(d=>d.status==='vendido');
 const inP=dt=>period==='all'||(dt||'').startsWith(period);
-function go(v){view=v;editing=null;cEdit=null;q='';garSale=null;render()}
+function go(v){view=v;editing=null;cEdit=null;q='';garSale=null;hEdit=null;render()}
 function render(){$('#nav').style.display=catClient?'none':'';
  $('#nav').innerHTML='<h1>📊 Gestão de Smartphones</h1>'+NAV.map(n=>`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')+'<button onclick="logout()"><span>🚪</span>Sair</button>';
- $('#app').innerHTML=editing!==null?formV():({aparelhos:listV,vender:venderV,clientes:()=>clientesV('varejo'),atacado:()=>clientesV('atacado'),catalogo:siteV,vendas:vendasV,fatur:faturV,desp:despV,garantia:garV,integ:integV})[view]();
+ $('#app').innerHTML=editing!==null?formV():({aparelhos:listV,vender:venderV,clientes:()=>clientesV('varejo'),atacado:()=>clientesV('atacado'),catalogo:siteV,vendas:vendasV,fatur:faturV,desp:despV,garantia:garV,hist:histV,integ:integV})[view]();
  if(editing!==null)showTab(tab);bnInit();
 }
 function listV(){
@@ -185,7 +185,7 @@ function saveSale(){let d=S.devices.find(x=>x.id===$('#s_dev').value);const v=+$
  if(!save())return;
  if(pag==='troca'){pendGar=sid;openForm(d.id);tab=3;render();toast('Venda registrada! Preencha a troca; depois você emite a garantia.');return}
  openGar(sid);toast('Venda registrada! Preencha e emita a garantia.')}
-function delSale(id){const s=S.sales.find(x=>x.id===id);if(!s)return;S.sales=S.sales.filter(x=>x.id!==id);const d=S.devices.find(x=>x.id===s.deviceId);if(d){d.status='estoque';d.dataVenda=''}save();render();toast('Venda cancelada; o aparelho voltou ao estoque')}
+function delSale(id){const s=S.sales.find(x=>x.id===id);if(!s)return;S.sales=S.sales.filter(x=>x.id!==id);const d=S.devices.find(x=>x.id===s.deviceId);if(d){d.status='estoque';d.dataVenda=''}save();render();toast(d&&d.trocaNovoId?'Venda cancelada; o aparelho voltou ao estoque. O aparelho recebido na troca continua no estoque: remova em Produtos, se for o caso.':'Venda cancelada; o aparelho voltou ao estoque')}
 const wn=s=>{s=(s||'').replace(/\D/g,'');return s&&s.length<=11?'55'+s:s};
 function prodTxt(d,at){return '📱 *'+((d.nome||'Produto')+' '+(d.modelo||'')).trim()+'*\n🔋 Bateria '+(d.bateria?d.bateria+'%':'–')+' | 💾 '+(d.nand?d.nand+' GB':'–')+'\n💰 '+brl(at?d.vendaAtacado:d.venda)}
 function catText(it){const c=S.cat;return '*'+(c.loja||'Catálogo de produtos')+'*\n'+(c.msg?c.msg+'\n':'')+'\n'+it.map((d,i)=>(i+1)+'. '+prodTxt(d)).join('\n\n')+'\n\n🔗 Veja o catálogo completo, com fotos: '+CAT_URL+'\n\nPara encomendar, responda esta mensagem com o número do produto.'}
@@ -377,6 +377,24 @@ async function gPdf(){
  }catch(e){box.textContent='';toast('Erro ao gerar o PDF: '+(e.message||e))}}
 function gShare(){navigator.share({files:[gFile],title:'Termo de garantia',text:gTxt}).catch(e=>{if(e&&e.name!=='AbortError')toast('Não foi possível abrir o compartilhamento. Use Baixar PDF.')})}
 function gDownload(){if(!gFile)return;const u=URL.createObjectURL(gFile),a=document.createElement('a');a.href=u;a.download=gFile.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+let hEdit=null,hTipo='';
+function histV(){
+ if(hEdit){const s=S.sales.find(x=>x.id===hEdit);if(s)return histForm(s);hEdit=null}
+ const ql=q.toLowerCase(),L=S.sales.filter(s=>inP(s.data)&&(!hTipo||(s.tipo||'varejo')===hTipo)).filter(s=>{const d=S.devices.find(x=>x.id===s.deviceId)||{};return (cliNome(s.clienteId)+' '+(d.nome||'')+' '+(d.modelo||'')).toLowerCase().includes(ql)}).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||String(b.id).localeCompare(String(a.id)));
+ const tot=L.reduce((x,s)=>x+(+s.valor||0)*(s.qtd||1),0),un=L.reduce((x,s)=>x+(s.qtd||1),0),luc=L.reduce((x,s)=>{const d=S.devices.find(y=>y.id===s.deviceId);return x+(d?lucro(d):0)},0);
+ return `<h2>Histórico de Vendas</h2>${perSel()}<div class="row"><input type="search" placeholder="Buscar por cliente ou produto" value="${esc(q)}" oninput="sq(this.value)"><select style="width:auto" onchange="hTipo=this.value;render()"><option value="">Todos os tipos</option><option value="varejo" ${hTipo==='varejo'?'selected':''}>Varejo</option><option value="atacado" ${hTipo==='atacado'?'selected':''}>Atacado</option></select></div>
+ <div class="grid">${kpi('Vendas',L.length)}${kpi('Unidades',un)}${kpi('Total vendido',brl(tot))}${kpi('Lucro das vendas',brl(luc),luc>=0?'pos':'neg')}</div>
+ <div class="card tw" style="margin-top:14px"><table><tr><th>Data</th><th>Tipo</th><th>Cliente</th><th>Produto</th><th>Qtd</th><th>Pagamento</th><th>Total</th><th>Lucro</th><th>Garantia</th><th></th></tr>${L.map(s=>{const d=S.devices.find(x=>x.id===s.deviceId)||{},lu=d.id?lucro(d):null;return `<tr><td>${fd(s.data)}</td><td>${s.tipo==='atacado'?'Atacado':'Varejo'}</td><td>${esc(cliNome(s.clienteId))}</td><td>${esc(((d.nome||'–')+' '+(d.modelo||'')).trim())}</td><td>${s.qtd||1}</td><td>${PAG[s.pagamento]||''}${s.parcelas>1?' '+s.parcelas+'x':''}</td><td>${brl((+s.valor||0)*(s.qtd||1))}</td><td class="${lu!==null&&lu<0?'neg':'pos'}">${lu!==null?brl(lu):'–'}</td><td>${s.garantia?'✅ '+esc(s.garantia.num):'—'}</td><td style="white-space:nowrap"><button class="b g" onclick="hEdit='${s.id}';render()">Editar</button> <button class="b g" onclick="openGar('${s.id}')">Garantia</button> <button class="b g" onclick="if(this.dataset.c){delSale('${s.id}')}else{this.dataset.c=1;this.textContent='Confirmar?'}">Cancelar</button></td></tr>`}).join('')||'<tr><td colspan="10">Nenhuma venda encontrada.</td></tr>'}</table></div>`}
+function histForm(s){
+ const d=S.devices.find(x=>x.id===s.deviceId)||{},cl=S.clients.map(c=>`<option value="${c.id}" ${c.id===s.clienteId?'selected':''}>${esc(c.nome)}${(c.tipo||'varejo')==='atacado'?' (Atacado)':''}</option>`).join('');
+ return `<h2>Editar venda</h2><div class="card"><p><b>${esc(((d.nome||'Produto')+' '+(d.modelo||'')).trim())}</b> · ${s.qtd||1} un.</p><div class="two"><div><label>Data da venda</label><input type="date" id="h_data" value="${esc(s.data)}"></div><div><label>Tipo de venda</label><select id="h_tipo"><option value="varejo" ${s.tipo!=='atacado'?'selected':''}>Varejo</option><option value="atacado" ${s.tipo==='atacado'?'selected':''}>Atacado</option></select></div></div><label>Cliente</label><select id="h_cli">${cl}</select><div class="two"><div><label>Forma de pagamento</label><select id="h_pag" onchange="$('#h_parcw').style.display=this.value==='credito'?'block':'none'">${Object.entries(PAG).map(([k,t])=>`<option value="${k}" ${s.pagamento===k?'selected':''}>${t}</option>`).join('')}</select></div><div id="h_parcw" style="display:${s.pagamento==='credito'?'block':'none'}"><label>Parcelas</label><input type="number" min="1" max="24" id="h_parc" value="${s.parcelas||1}"></div></div><label>Valor por unidade (R$)</label><input type="number" step="0.01" id="h_valor" value="${esc(s.valor)}"><label>Observações</label><textarea id="h_obs" rows="2">${esc(s.obs)}</textarea><small style="color:var(--mu)">Para trocar o produto ou a quantidade, cancele a venda e registre de novo em Vender.</small></div><div class="row" style="margin-top:14px"><button class="b" onclick="saveHist()">Salvar alterações</button><button class="b g" onclick="openGar('${s.id}')">Garantia</button><button class="b g" onclick="hEdit=null;render()">Voltar</button><button class="b d" onclick="if(this.dataset.c){hEdit=null;delSale('${s.id}')}else{this.dataset.c=1;this.textContent='Confirmar cancelamento'}">Cancelar venda</button></div>`}
+function saveHist(){
+ const s=S.sales.find(x=>x.id===hEdit);if(!s)return;const v=+$('#h_valor').value;
+ if(!$('#h_cli').value){toast('Selecione o cliente');return}
+ if(!v){toast('Informe o valor da venda');return}
+ s.clienteId=$('#h_cli').value;s.tipo=$('#h_tipo').value;s.data=$('#h_data').value||s.data;s.pagamento=$('#h_pag').value;s.parcelas=s.pagamento==='credito'?(+$('#h_parc').value||1):1;s.valor=v;s.obs=$('#h_obs').value;
+ const d=S.devices.find(x=>x.id===s.deviceId);if(d){d.venda=v;d.dataVenda=s.data}
+ if(save()){hEdit=null;render();toast('Venda atualizada')}}
 function integV(){
  const data=JSON.stringify(S.devices.map(d=>{const c={...d};delete c.fotos;c.lucro=lucro(d);return c}),null,2);
  return `<h2>API e Webhook</h2><div class="card"><label>URL da API</label><input id="i_api" value="${esc(S.cfg.api)}" placeholder="https://"><label>URL do Webhook</label><input id="i_hook" value="${esc(S.cfg.hook)}" placeholder="https://"><div class="row" style="margin-top:12px"><button class="b" onclick="S.cfg={api:$('#i_api').value,hook:$('#i_hook').value};save();toast('Configuração salva')">Salvar</button></div>
