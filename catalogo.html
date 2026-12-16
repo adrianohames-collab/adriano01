@@ -17,6 +17,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-app
 .top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 22px;background:var(--sf);border-top:3px solid var(--sc);border-bottom:1px solid var(--bd)}
 .top h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.2px}.top p{margin:2px 0 0;color:var(--mu);font-size:13px}
 .wapill{border:1px solid #25d366;color:#1da851;text-decoration:none;padding:7px 14px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.top img.lg{max-height:52px;max-width:200px;object-fit:contain;display:block}
 .bn{position:relative;overflow:hidden;background:var(--bg)}
 .bt{display:flex;align-items:center;transition:transform .5s ease}.bt img{min-width:100%;width:100%;max-height:560px;object-fit:contain;display:block}
 .bp,.bnx{position:absolute;top:50%;transform:translateY(-50%);border:0;background:#0006;color:#fff;font-size:22px;width:34px;height:34px;border-radius:50%;cursor:pointer}.bp{left:10px}.bnx{right:10px}
@@ -61,6 +62,6 @@ function grid(){
  if(L.cor_preco)document.documentElement.style.setProperty('--pc',L.cor_preco);
  document.title=L.loja||'Catálogo';
  const hello='https://wa.me/'+num+'?text='+encodeURIComponent('Olá! Vi o catálogo e gostaria de mais informações.');
- $('#app').innerHTML=`<div class="top"><div><h1>${esc(L.loja||'Nossa loja')}${AT?' · Atacado':''}</h1><p>${esc(L.msg||'Confira os aparelhos disponíveis')}</p></div>${num?`<a class="wapill" href="${hello}" target="_blank" rel="noopener">💬 Fale conosco</a>`:''}</div>${bnHtml(L.banners)}<div class="sbar"><b id="cnt"></b><input id="q" type="search" placeholder="Buscar modelo ou cor" oninput="grid()"></div><div class="pg" id="pg"></div><div class="sft">${esc(L.loja||'')} · Atendimento pelo WhatsApp</div>${num?`<a class="wfab" target="_blank" rel="noopener" href="${hello}">💬</a>`:''}`;
+ $('#app').innerHTML=`<div class="top"><div>${L.logo?`<img class="lg" src="${esc(L.logo)}" alt="">`:`<b>${esc(L.loja||'Nossa loja')}</b>`}</div>${num?`<a class="wapill" href="${hello}" target="_blank" rel="noopener">💬 Fale conosco</a>`:''}</div>${bnHtml(L.banners)}<div class="sbar"><b id="cnt"></b><input id="q" type="search" placeholder="Buscar modelo ou cor" oninput="grid()"></div><div class="pg" id="pg"></div><div class="sft">${esc(L.loja||'')} · Atendimento pelo WhatsApp</div>${num?`<a class="wfab" target="_blank" rel="noopener" href="${hello}">💬</a>`:''}`;
  grid();bnInit()})();
 </script></body></html>
