@@ -7,7 +7,7 @@
 :root{--bg:#f5f6f8;--sf:#fff;--tx:#1b1f27;--mu:#667085;--bd:#e3e6ec;--sc:#0f766e;box-sizing:border-box}
 @media (prefers-color-scheme:dark){:root{--bg:#12141a;--sf:#1b1e27;--tx:#eceef3;--mu:#9aa3b2;--bd:#2c3140;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--pg,var(--bg));color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px)}
 #app{max-width:1100px;margin:0 auto;background:var(--sf);min-height:100vh}
 .hero{background:linear-gradient(135deg,var(--sc),color-mix(in srgb,var(--sc) 55%,#000));color:#fff;padding:42px 22px;text-align:center}
 .hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:0 0 18px;opacity:.92}
@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-app
 .bp,.bnx{position:absolute;top:50%;transform:translateY(-50%);border:0;background:#0006;color:#fff;font-size:22px;width:34px;height:34px;border-radius:50%;cursor:pointer}.bp{left:10px}.bnx{right:10px}
 .bdots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}.bdots i{width:8px;height:8px;border-radius:50%;background:#fff8}.bdots i.on{background:#fff}
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;padding:18px}
-.pc{border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--sf)}
+.pc{border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:var(--cd,var(--sf))}
 .pc img.m,.pc .ph{width:100%;aspect-ratio:1;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:40px;background:var(--bg)}
 .ts{display:flex;gap:5px;flex-wrap:wrap;padding:8px 12px 0}.ts img{width:40px;height:40px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--bd)}
 .bd{padding:12px;display:flex;flex-direction:column;gap:8px;flex:1}.bd b{font-size:16px}
@@ -54,6 +54,10 @@ function grid(){
  const q=($('#q')||{value:''}).value.toLowerCase(),it=P.filter(d=>((d.modelo||'')+' '+(d.cor||'')).toLowerCase().includes(q));
  $('#cnt').textContent=it.length+(it.length===1?' produto':' produtos');
  $('#pg').innerHTML=it.map(card).join('')||'<p style="padding:6px">Nenhum produto disponível no momento.</p>'}
+function logoBg(src){return new Promise(res=>{try{const im=new Image();if(/^https?:/.test(src))im.crossOrigin='anonymous';im.onload=()=>{try{const w=Math.min(im.width,120),h=Math.max(1,Math.round(im.height*w/im.width)),cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(im,0,0,w,h);const px=[],add=(a,b)=>px.push(x.getImageData(a,b,1,1).data);for(let i=0;i<w;i++){add(i,0);add(i,h-1)}for(let j=0;j<h;j++){add(0,j);add(w-1,j)}
+ const op=px.filter(p=>p[3]>200);if(op.length<px.length*.6)return res(null);const m={};op.forEach(p=>{const k=(p[0]>>4)+','+(p[1]>>4)+','+(p[2]>>4),o=m[k]||(m[k]={n:0,r:0,g:0,b:0});o.n++;o.r+=p[0];o.g+=p[1];o.b+=p[2]});const B=Object.values(m).sort((a,b)=>b.n-a.n)[0];res([B.r/B.n,B.g/B.n,B.b/B.n].map(Math.round))}catch(e){res(null)}};im.onerror=()=>res(null);im.src=src}catch(e){res(null)}})}
+function bgTheme(c){const L=(.299*c[0]+.587*c[1]+.114*c[2])/255,dark=L<.5,mix=(t,p)=>c.map((v,i)=>Math.round(v+(t[i]-v)*p)),hex=a=>'#'+a.map(v=>v.toString(16).padStart(2,'0')).join(''),sh=dark?mix([255,255,255],.09):mix([0,0,0],.05);
+ return {'--sf':hex(c),'--pg':hex(c),'--bg':hex(sh),'--cd':hex(sh),'--tx':dark?'#f2f4f8':'#1b1f27','--mu':dark?'#b6bdcb':'#5b6473','--bd':dark?'rgba(255,255,255,.18)':'rgba(0,0,0,.14)','color-scheme':dark?'dark':'light'}}
 (async()=>{
  const [a,b]=await Promise.all([sb.from('loja_publica').select('*').limit(1),AT?sb.rpc('catalogo_atacado',{codigo:A}):sb.from('catalogo_publico').select('*')]);
  if(b.error){$('#app').innerHTML='<p style="padding:20px">Não foi possível carregar o catálogo agora. Tente novamente em instantes.</p>';return}
@@ -63,5 +67,6 @@ function grid(){
  document.title=L.loja||'Catálogo';
  const hello='https://wa.me/'+num+'?text='+encodeURIComponent('Olá! Vi o catálogo e gostaria de mais informações.');
  $('#app').innerHTML=`<div class="top"><div>${L.logo?`<img class="lg" src="${esc(L.logo)}" alt="">`:`<b>${esc(L.loja||'Nossa loja')}</b>`}</div>${num?`<a class="wapill" href="${hello}" target="_blank" rel="noopener">💬 Fale conosco</a>`:''}</div>${bnHtml(L.banners)}<div class="sbar"><b id="cnt"></b><input id="q" type="search" placeholder="Buscar modelo ou cor" oninput="grid()"></div><div class="pg" id="pg"></div><div class="sft">${esc(L.loja||'')} · Atendimento pelo WhatsApp</div>${num?`<a class="wfab" target="_blank" rel="noopener" href="${hello}">💬</a>`:''}`;
- grid();bnInit()})();
+ grid();bnInit();
+ if(L.logo)logoBg(L.logo).then(c=>{if(!c)return;const t=bgTheme(c);for(const k in t)document.documentElement.style.setProperty(k,t[k])})})();
 </script></body></html>
