@@ -77,7 +77,7 @@ const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S={devices:[],mkt:[],cfg:{api:'',hook:''}},view='aparelhos',editing=null,tab=0,period='all',photos=[],tphotos=[],q='',cEdit=null,cdelOk=false,catClient=false,catCfg=false,confirmDel=false;
 
-S.clients=S.clients||[];S.sales=S.sales||[];S.cat=S.cat||{loja:'',wa:'',msg:''};
+S.clients=S.clients||[];S.sales=S.sales||[];S.soc=S.soc||{socios:[],ret:[]};S.cat=S.cat||{loja:'',wa:'',msg:''};
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3000)}
 const SB_URL='https://biwjknrvesruvfasghgc.supabase.co',SB_KEY='sb_publishable_69RJSN9tFP9qgKzrGZfxFQ_hETwImEL';
 const sb=supabase.createClient(SB_URL,SB_KEY);
@@ -88,7 +88,7 @@ const tsOf=o=>+String(o.id).slice(1)||0;
 async function loadAll(){S.gar=Object.assign({},GD);
  for(const [k,t] of TB){const {data,error}=await sb.from(t).select('id,dados');if(error)throw error;S[k]=data.map(r=>r.dados).sort((a,b)=>tsOf(b)-tsOf(a));data.forEach(r=>snap[t+r.id]=JSON.stringify(r.dados))}
  const {data:cf,error:e2}=await sb.from('config').select('chave,dados');if(e2)throw e2;
- (cf||[]).forEach(r=>{if(r.chave==='catalogo')S.cat=Object.assign({loja:'',wa:'',msg:''},r.dados);if(r.chave==='integ')S.cfg=Object.assign({api:'',hook:''},r.dados);if(r.chave==='garantia')S.gar=Object.assign({},GD,r.dados);snap['config'+r.chave]=JSON.stringify(r.dados)})}
+ (cf||[]).forEach(r=>{if(r.chave==='catalogo')S.cat=Object.assign({loja:'',wa:'',msg:''},r.dados);if(r.chave==='integ')S.cfg=Object.assign({api:'',hook:''},r.dados);if(r.chave==='garantia')S.gar=Object.assign({},GD,r.dados);if(r.chave==='socios')S.soc=Object.assign({socios:[],ret:[]},r.dados);snap['config'+r.chave]=JSON.stringify(r.dados)})}
 async function upl(d,arr){for(let i=0;i<arr.length;i++){if(String(arr[i]).startsWith('data:')){const blob=await(await fetch(arr[i])).blob(),ext=(blob.type||'image/jpeg').includes('png')?'png':'jpg',path=d.id+'-'+Date.now()+'-'+i+'.'+ext,{error}=await sb.storage.from('fotos').upload(path,blob,{contentType:blob.type||'image/jpeg'});if(error)throw error;arr[i]=sb.storage.from('fotos').getPublicUrl(path).data.publicUrl}}}
 async function sync(){
  if(syncing){again=true;return}syncing=true;
@@ -104,7 +104,7 @@ async function sync(){
   try{if(S.cat.banners)await upl({id:'banner'},S.cat.banners)}catch(e){perr=e.message||String(e)}
   try{if(S.gar&&String(S.gar.logo||'').startsWith('data:')){const la=[S.gar.logo];await upl({id:'logo'},la);S.gar.logo=la[0]}}catch(e){perr=e.message||String(e)}
   S.cat.logo=/^https?:/.test((S.gar&&S.gar.logo)||'')?S.gar.logo:'';
-  for(const [ch,v] of [['catalogo',S.cat],['integ',S.cfg],['garantia',S.gar]]){const j=JSON.stringify(v);if(snap['config'+ch]!==j){const {error}=await sb.from('config').upsert({chave:ch,dados:v});if(error)throw error;snap['config'+ch]=j}}
+  for(const [ch,v] of [['catalogo',S.cat],['integ',S.cfg],['garantia',S.gar],['socios',S.soc]]){const j=JSON.stringify(v);if(snap['config'+ch]!==j){const {error}=await sb.from('config').upsert({chave:ch,dados:v});if(error)throw error;snap['config'+ch]=j}}
  setSync(perr?'⚠️ Os dados foram salvos, mas as fotos não: '+perr:'')}catch(e){setSync('⚠️ Não foi possível salvar na nuvem: '+(e.message||e)+'. O que você cadastrou agora ainda não está no Supabase.')}
  syncing=false;if(again){again=false;sync()}}
 function setSync(m){const b=$('#syncb');if(b){b.style.display=m?'block':'none';b.textContent=m}}
@@ -122,7 +122,7 @@ async function start(){
  }catch(e){$('#app').innerHTML='<p>Erro ao carregar os dados: '+esc(e.message||e)+'. Confira se o código do banco foi executado no Supabase.</p>';return}
  render()}
 
-const NAV=[['aparelhos','📱','Produtos'],['vender','🧾','Vender'],['hist','📜','Histórico de Vendas'],['garantia','📄','Garantia'],['clientes','👥','Consumidor Final'],['atacado','🏬','Atacado'],['catalogo','🛍️','Catálogo Online'],['vendas','🛒','Dashboard de Vendas'],['fatur','💰','Faturamento e Lucro'],['desp','💸','Despesas'],['integ','🔌','API e Webhook']];
+const NAV=[['aparelhos','📱','Produtos'],['vender','🧾','Vender'],['hist','📜','Histórico de Vendas'],['garantia','📄','Garantia'],['socios','💼','Sócios (Retiradas)'],['clientes','👥','Consumidor Final'],['atacado','🏬','Atacado'],['catalogo','🛍️','Catálogo Online'],['vendas','🛒','Dashboard de Vendas'],['fatur','💰','Faturamento e Lucro'],['desp','💸','Despesas'],['integ','🔌','API e Webhook']];
 const trocaNet=d=>d.troca==='sim'?(d.trocaTipo==='volta'?1:d.trocaTipo==='invest'?-1:0)*(+d.trocaValor||0):0;
 const Q=d=>(d.qtd===undefined||d.qtd===''||d.qtd===null)?1:(+d.qtd||0);
 const lucro=d=>((+d.venda||0)-(+d.compra||0)-(+d.reparo||0)-(+d.frete||0))*Q(d)+trocaNet(d);
@@ -131,7 +131,7 @@ const inP=dt=>period==='all'||(dt||'').startsWith(period);
 function go(v){view=v;editing=null;cEdit=null;q='';garSale=null;hEdit=null;render()}
 function render(){$('#nav').style.display=catClient?'none':'';
  $('#nav').innerHTML='<h1>📊 Gestão de Smartphones</h1>'+NAV.map(n=>`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')+'<button onclick="logout()"><span>🚪</span>Sair</button>';
- $('#app').innerHTML=editing!==null?formV():({aparelhos:listV,vender:venderV,clientes:()=>clientesV('varejo'),atacado:()=>clientesV('atacado'),catalogo:siteV,vendas:vendasV,fatur:faturV,desp:despV,garantia:garV,hist:histV,integ:integV})[view]();
+ $('#app').innerHTML=editing!==null?formV():({aparelhos:listV,vender:venderV,clientes:()=>clientesV('varejo'),atacado:()=>clientesV('atacado'),catalogo:siteV,vendas:vendasV,fatur:faturV,desp:despV,garantia:garV,hist:histV,socios:socV,integ:integV})[view]();
  if(editing!==null)showTab(tab);bnInit();
 }
 function listV(){
@@ -395,6 +395,32 @@ function saveHist(){
  s.clienteId=$('#h_cli').value;s.tipo=$('#h_tipo').value;s.data=$('#h_data').value||s.data;s.pagamento=$('#h_pag').value;s.parcelas=s.pagamento==='credito'?(+$('#h_parc').value||1):1;s.valor=v;s.obs=$('#h_obs').value;
  const d=S.devices.find(x=>x.id===s.deviceId);if(d){d.venda=v;d.dataVenda=s.data}
  if(save()){hEdit=null;render();toast('Venda atualizada')}}
+
+const RTIPO={prolabore:'Pró-labore',lucro:'Distribuição de lucro',adiant:'Adiantamento',pessoal:'Despesa pessoal paga pela loja',aporte:'Aporte (entrada de dinheiro)'};
+let socCfg=false;
+function socList(){const o=S.soc;if(!o.socios||!o.socios.length)o.socios=[{id:'s1',nome:'Sócio 1',pct:50},{id:'s2',nome:'Sócio 2',pct:50}];return o.socios}
+function lucroLiq(fn){const v=sold().filter(d=>fn(d.dataVenda)),sum=k=>v.reduce((s,d)=>s+(+d[k]||0)*Q(d),0),tr=v.reduce((s,d)=>s+trocaNet(d),0),desp=S.mkt.filter(a=>fn(a.data)).reduce((x,a)=>x+(+a.valor||0),0);return sum('venda')-sum('compra')-sum('reparo')-sum('frete')+tr-desp}
+function socV(){
+ const so=socList(),R=S.soc.ret||[],all=()=>true,L=lucroLiq(all),sg=r=>r.tipo==='aporte'?-(+r.valor||0):(+r.valor||0);
+ const totRet=R.reduce((x,r)=>x+sg(r),0),caixa=L-totRet,pt=so.reduce((x,a)=>x+(+a.pct||0),0);
+ const per=R.filter(r=>inP(r.data)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')),nm=id=>(so.find(x=>x.id===id)||{nome:'(removido)'}).nome;
+ const rows=so.map(a=>{const dir=L*(+a.pct||0)/100,ret=R.filter(r=>r.socioId===a.id).reduce((x,r)=>x+sg(r),0),sal=dir-ret,mes=R.filter(r=>r.socioId===a.id&&inP(r.data)).reduce((x,r)=>x+sg(r),0);return `<tr><td>${esc(a.nome)}</td><td>${a.pct||0}%</td><td>${brl(dir)}</td><td>${brl(ret)}</td><td>${brl(mes)}</td><td class="${sal>=0?'pos':'neg'}">${brl(sal)}</td></tr>`}).join('');
+ const cfg=socCfg?`<div class="card" style="margin:14px 0"><h3 style="margin-top:0">Sócios e participação</h3>${so.map((a,i)=>`<div class="two"><div><label>Nome</label><input id="so_n${i}" value="${esc(a.nome)}"></div><div><label>% do lucro</label><input type="number" step="0.01" id="so_p${i}" value="${a.pct||0}"></div></div>`).join('')}<div class="row" style="margin-top:12px"><button class="b" onclick="saveSoc()">Salvar sócios</button><button class="b g" onclick="addSoc()">+ Sócio</button><button class="b g" onclick="socCfg=false;render()">Fechar</button></div></div>`:`<div class="row" style="margin:10px 0"><button class="b g" onclick="socCfg=true;render()">⚙️ Sócios e %</button></div>`;
+ return `<h2>Sócios (Retiradas)</h2>${perSel()}<div class="grid">${kpi('Lucro líquido (todo o período)',brl(L),L>=0?'pos':'neg')}${kpi('Retirado pelos sócios (líquido de aportes)',brl(totRet))}${kpi('Caixa disponível para distribuir',brl(caixa),caixa>=0?'pos':'neg')}${kpi('Retiradas no período',brl(per.reduce((x,r)=>x+sg(r),0)))}</div>
+ ${pt!==100?`<div class="card neg" style="margin:10px 0">A soma das participações é ${pt}%, o ideal é 100%.</div>`:''}${cfg}
+ <h3>Saldo por sócio</h3><div class="card tw"><table><tr><th>Sócio</th><th>Parte</th><th>Direito no lucro</th><th>Já retirou</th><th>No período</th><th>Saldo a receber</th></tr>${rows}</table></div>
+ <p class="muted" style="font-size:12px">Saldo = parte do lucro líquido − retiradas + aportes. Negativo = retirou mais do que a sua parte.</p>
+ <div class="card" style="margin:14px 0"><h3 style="margin-top:0">Nova retirada</h3><div class="two"><div><label>Sócio</label><select id="r_soc">${so.map(a=>`<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select></div><div><label>Tipo</label><select id="r_tipo">${Object.entries(RTIPO).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></div></div><div class="two"><div><label>Data</label><input type="date" id="r_data" value="${new Date().toISOString().slice(0,10)}"></div><div><label>Valor (R$)</label><input type="number" step="0.01" id="r_valor"></div></div><label>Observação</label><input id="r_obs"><div class="row" style="margin-top:12px"><button class="b" onclick="addRet()">Registrar</button></div></div>
+ <h3>Lançamentos</h3><div class="card tw"><table><tr><th>Data</th><th>Sócio</th><th>Tipo</th><th>Valor</th><th>Obs.</th><th>Lançado por</th><th></th></tr>${per.map(r=>`<tr><td>${esc(r.data)}</td><td>${esc(nm(r.socioId))}</td><td>${RTIPO[r.tipo]||''}</td><td class="${r.tipo==='aporte'?'pos':''}">${r.tipo==='aporte'?'+ ':''}${brl(r.valor)}</td><td>${esc(r.obs||'')}</td><td>${esc(r.por||'')}</td><td><button class="b g" onclick="if(this.dataset.c){delRet('${r.id}')}else{this.dataset.c=1;this.textContent='Confirmar?'}">Remover</button></td></tr>`).join('')||'<tr><td>Nenhum lançamento no período.</td></tr>'}</table></div>
+ <h3>Por mês</h3><div class="card tw"><table><tr><th>Mês</th><th>Lucro líquido</th><th>Retirado</th><th>Sobrou</th></tr>${socMonths().map(m=>{const l=lucroLiq(x=>(x||'').slice(0,7)===m),r=R.filter(x=>(x.data||'').slice(0,7)===m).reduce((a,x)=>a+sg(x),0);return `<tr><td>${m.slice(5)}/${m.slice(0,4)}</td><td class="${l>=0?'pos':'neg'}">${brl(l)}</td><td>${brl(r)}</td><td class="${l-r>=0?'pos':'neg'}">${brl(l-r)}</td></tr>`}).join('')||'<tr><td>Sem dados.</td></tr>'}</table></div>`}
+function socMonths(){const m=new Set(months());(S.soc.ret||[]).forEach(r=>r.data&&m.add(r.data.slice(0,7)));return [...m].sort().reverse()}
+async function addRet(){const v=+$('#r_valor').value;if(!v||v<=0){toast('Informe o valor');return}if(!$('#r_data').value){toast('Informe a data');return}
+ let por='';try{const {data}=await sb.auth.getUser();por=(data&&data.user&&data.user.email)||''}catch(e){}
+ S.soc.ret=S.soc.ret||[];S.soc.ret.push({id:'r'+Date.now(),data:$('#r_data').value,socioId:$('#r_soc').value,tipo:$('#r_tipo').value,valor:v,obs:$('#r_obs').value.trim(),por});save();render();toast('Retirada registrada')}
+function delRet(id){S.soc.ret=S.soc.ret.filter(r=>r.id!==id);save();render()}
+function saveSoc(){const so=socList();so.forEach((a,i)=>{a.nome=$('#so_n'+i).value.trim()||a.nome;a.pct=+$('#so_p'+i).value||0});save();render();toast('Sócios salvos')}
+function addSoc(){saveSocQuiet();S.soc.socios.push({id:'s'+Date.now(),nome:'Novo sócio',pct:0});render()}
+function saveSocQuiet(){socList().forEach((a,i)=>{const n=$('#so_n'+i);if(n){a.nome=n.value.trim()||a.nome;a.pct=+$('#so_p'+i).value||0}})}
 function integV(){
  const data=JSON.stringify(S.devices.map(d=>{const c={...d};delete c.fotos;c.lucro=lucro(d);return c}),null,2);
  return `<h2>API e Webhook</h2><div class="card"><label>URL da API</label><input id="i_api" value="${esc(S.cfg.api)}" placeholder="https://"><label>URL do Webhook</label><input id="i_hook" value="${esc(S.cfg.hook)}" placeholder="https://"><div class="row" style="margin-top:12px"><button class="b" onclick="S.cfg={api:$('#i_api').value,hook:$('#i_hook').value};save();toast('Configuração salva')">Salvar</button></div>
