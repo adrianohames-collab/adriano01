@@ -56,6 +56,11 @@ a.b{background:var(--ac);color:#fff;border-radius:8px;padding:9px 14px;text-deco
 .bt{display:flex;height:100%;transition:transform .5s ease}.bt img{min-width:100%;height:100%;object-fit:cover}
 .bp,.bnx{position:absolute;top:50%;transform:translateY(-50%);border:0;background:#0006;color:#fff;font-size:22px;width:34px;height:34px;border-radius:50%;cursor:pointer}.bp{left:10px}.bnx{right:10px}
 .bdots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}.bdots i{width:8px;height:8px;border-radius:50%;background:#fff8}.bdots i.on{background:#fff}
+.gd{background:#fff;color:#000;padding:28px;border:1px solid #ccc;border-radius:8px;max-width:800px;margin:16px auto;line-height:1.5;font-size:14px}
+.gh{display:flex;gap:16px;align-items:center;border-bottom:2px solid #000;padding-bottom:12px}.gh img{max-height:70px;max-width:200px}
+.gs{margin:10px 0;padding:10px 12px;border:1px solid #ccc;border-radius:6px}
+.gsig{display:flex;gap:30px;justify-content:space-between;margin-top:50px;text-align:center}.gsig div{flex:1}
+@media print{body *{visibility:hidden}#gdoc,#gdoc *{visibility:visible}#gdoc{position:absolute;left:0;top:0;width:100%}.gd{border:0;margin:0;max-width:none}}
 pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px}
 @media(max-width:760px){body{flex-direction:column}nav{width:100%;height:auto;position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--bd)}nav h1{display:none}nav button{width:auto;white-space:nowrap;padding:8px 10px}main{padding:14px}.two{grid-template-columns:1fr}}
 </style>
@@ -75,11 +80,11 @@ const CAT_URL=location.href.split('#')[0].replace(/[^\/]*$/,'')+'catalogo.html';
 const TB=[['devices','produtos'],['clients','clientes'],['sales','vendas'],['mkt','marketing']];
 let snap={},syncing=false,again=false;
 const tsOf=o=>+String(o.id).slice(1)||0;
-async function loadAll(){
+async function loadAll(){S.gar=Object.assign({},GD);
  for(const [k,t] of TB){const {data,error}=await sb.from(t).select('id,dados');if(error)throw error;S[k]=data.map(r=>r.dados).sort((a,b)=>tsOf(b)-tsOf(a));data.forEach(r=>snap[t+r.id]=JSON.stringify(r.dados))}
  const {data:cf,error:e2}=await sb.from('config').select('chave,dados');if(e2)throw e2;
- (cf||[]).forEach(r=>{if(r.chave==='catalogo')S.cat=Object.assign({loja:'',wa:'',msg:''},r.dados);if(r.chave==='integ')S.cfg=Object.assign({api:'',hook:''},r.dados);snap['config'+r.chave]=JSON.stringify(r.dados)})}
-async function upl(d,arr){for(let i=0;i<arr.length;i++){if(String(arr[i]).startsWith('data:')){const blob=await(await fetch(arr[i])).blob(),path=d.id+'-'+Date.now()+'-'+i+'.jpg',{error}=await sb.storage.from('fotos').upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;arr[i]=sb.storage.from('fotos').getPublicUrl(path).data.publicUrl}}}
+ (cf||[]).forEach(r=>{if(r.chave==='catalogo')S.cat=Object.assign({loja:'',wa:'',msg:''},r.dados);if(r.chave==='integ')S.cfg=Object.assign({api:'',hook:''},r.dados);if(r.chave==='garantia')S.gar=Object.assign({},GD,r.dados);snap['config'+r.chave]=JSON.stringify(r.dados)})}
+async function upl(d,arr){for(let i=0;i<arr.length;i++){if(String(arr[i]).startsWith('data:')){const blob=await(await fetch(arr[i])).blob(),ext=(blob.type||'image/jpeg').includes('png')?'png':'jpg',path=d.id+'-'+Date.now()+'-'+i+'.'+ext,{error}=await sb.storage.from('fotos').upload(path,blob,{contentType:blob.type||'image/jpeg'});if(error)throw error;arr[i]=sb.storage.from('fotos').getPublicUrl(path).data.publicUrl}}}
 async function sync(){
  if(syncing){again=true;return}syncing=true;
  try{
@@ -92,7 +97,8 @@ async function sync(){
    if(gone.length){const {error}=await sb.from(t).delete().in('id',gone);if(error)throw error;gone.forEach(id=>delete snap[t+id])}
   }
   if(S.cat.banners)await upl({id:'banner'},S.cat.banners);
-  for(const [ch,v] of [['catalogo',S.cat],['integ',S.cfg]]){const j=JSON.stringify(v);if(snap['config'+ch]!==j){const {error}=await sb.from('config').upsert({chave:ch,dados:v});if(error)throw error;snap['config'+ch]=j}}
+  if(S.gar&&String(S.gar.logo||'').startsWith('data:')){const la=[S.gar.logo];await upl({id:'logo'},la);S.gar.logo=la[0]}
+  for(const [ch,v] of [['catalogo',S.cat],['integ',S.cfg],['garantia',S.gar]]){const j=JSON.stringify(v);if(snap['config'+ch]!==j){const {error}=await sb.from('config').upsert({chave:ch,dados:v});if(error)throw error;snap['config'+ch]=j}}
  }catch(e){toast('Erro ao salvar na nuvem: '+(e.message||e))}
  syncing=false;if(again){again=false;sync()}}
 function save(){sync();return true}
@@ -109,15 +115,15 @@ async function start(){
  }catch(e){$('#app').innerHTML='<p>Erro ao carregar os dados: '+esc(e.message||e)+'. Confira se o código do banco foi executado no Supabase.</p>';return}
  render()}
 
-const NAV=[['aparelhos','📱','Produtos'],['vender','🧾','Vender'],['clientes','👥','Consumidor Final'],['atacado','🏬','Atacado'],['catalogo','🛍️','Catálogo Online'],['vendas','🛒','Dashboard de Vendas'],['fatur','💰','Faturamento e Lucro'],['desp','💸','Despesas'],['integ','🔌','API e Webhook']];
+const NAV=[['aparelhos','📱','Produtos'],['vender','🧾','Vender'],['garantia','📄','Garantia'],['clientes','👥','Consumidor Final'],['atacado','🏬','Atacado'],['catalogo','🛍️','Catálogo Online'],['vendas','🛒','Dashboard de Vendas'],['fatur','💰','Faturamento e Lucro'],['desp','💸','Despesas'],['integ','🔌','API e Webhook']];
 const trocaNet=d=>d.troca==='sim'?(d.trocaTipo==='volta'?1:d.trocaTipo==='invest'?-1:0)*(+d.trocaValor||0):0;
 const lucro=d=>(+d.venda||0)-(+d.compra||0)-(+d.reparo||0)-(+d.frete||0)+trocaNet(d);
 const sold=()=>S.devices.filter(d=>d.status==='vendido');
 const inP=dt=>period==='all'||(dt||'').startsWith(period);
-function go(v){view=v;editing=null;cEdit=null;q='';render()}
+function go(v){view=v;editing=null;cEdit=null;q='';garSale=null;render()}
 function render(){$('#nav').style.display=catClient?'none':'';
  $('#nav').innerHTML='<h1>📊 Gestão de Smartphones</h1>'+NAV.map(n=>`<button class="${view===n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')+'<button onclick="logout()"><span>🚪</span>Sair</button>';
- $('#app').innerHTML=editing!==null?formV():({aparelhos:listV,vender:venderV,clientes:()=>clientesV('varejo'),atacado:()=>clientesV('atacado'),catalogo:siteV,vendas:vendasV,fatur:faturV,desp:despV,integ:integV})[view]();
+ $('#app').innerHTML=editing!==null?formV():({aparelhos:listV,vender:venderV,clientes:()=>clientesV('varejo'),atacado:()=>clientesV('atacado'),catalogo:siteV,vendas:vendasV,fatur:faturV,desp:despV,garantia:garV,integ:integV})[view]();
  if(editing!==null)showTab(tab);bnInit();
 }
 function listV(){
@@ -163,11 +169,11 @@ function saveSale(){const d=S.devices.find(x=>x.id===$('#s_dev').value),v=+$('#s
  if(!d){toast('Selecione o produto');return}
  if(!v){toast('Informe o valor da venda');return}
  const pag=$('#s_pag').value,data=$('#s_data').value||new Date().toISOString().slice(0,10);
- S.sales.unshift({id:'s'+Date.now(),tipo:vTipo,data,clienteId:$('#s_cli').value,deviceId:d.id,valor:v,pagamento:pag,parcelas:pag==='credito'?(+$('#s_parcelas').value||1):1,obs:$('#s_obs').value});
+ const sid='s'+Date.now();S.sales.unshift({id:sid,tipo:vTipo,data,clienteId:$('#s_cli').value,deviceId:d.id,valor:v,pagamento:pag,parcelas:pag==='credito'?(+$('#s_parcelas').value||1):1,obs:$('#s_obs').value});
  d.status='vendido';d.dataVenda=data;d.venda=v;
  if(!save())return;
- if(pag==='troca'){openForm(d.id);tab=3;render();toast('Venda registrada! Preencha a troca nesta aba.');return}
- render();toast('Venda registrada!')}
+ if(pag==='troca'){pendGar=sid;openForm(d.id);tab=3;render();toast('Venda registrada! Preencha a troca; depois você emite a garantia.');return}
+ openGar(sid);toast('Venda registrada! Preencha e emita a garantia.')}
 function delSale(id){const s=S.sales.find(x=>x.id===id);if(!s)return;S.sales=S.sales.filter(x=>x.id!==id);const d=S.devices.find(x=>x.id===s.deviceId);if(d){d.status='estoque';d.dataVenda=''}save();render();toast('Venda cancelada; o aparelho voltou ao estoque')}
 const wn=s=>{s=(s||'').replace(/\D/g,'');return s&&s.length<=11?'55'+s:s};
 function prodTxt(d,at){return '📱 *'+((d.nome||'Produto')+' '+(d.modelo||'')).trim()+'*\n🔋 Bateria '+(d.bateria?d.bateria+'%':'–')+' | 💾 '+(d.nand?d.nand+' GB':'–')+'\n💰 '+brl(at?d.vendaAtacado:d.venda)}
@@ -227,7 +233,7 @@ function formV(){
   <small style="color:var(--mu)">A volta soma ao lucro; o investimento é descontado do lucro.</small></div></div>
  <div class="p" id="p4"><label>Fotos (máximo 5)</label><input type="file" accept="image/*" multiple onchange="addPh(this.files)"><div class="thumbs" id="thumbs"></div></div>
  </div>
- <div class="row" style="margin-top:14px"><button class="b" onclick="saveDev()">Salvar</button><button class="b g" onclick="editing=null;render()">Cancelar</button>${editing!=='new'?`<button class="b d" onclick="delDev()" id="del">Excluir</button>`:''}</div>`}
+ <div class="row" style="margin-top:14px"><button class="b" onclick="saveDev()">Salvar</button><button class="b g" onclick="editing=null;afterTroca()||render()">Cancelar</button>${editing!=='new'?`<button class="b d" onclick="delDev()" id="del">Excluir</button>`:''}</div>`}
 function showTab(i){tab=i;for(let k=0;k<5;k++){$('#p'+k).style.display=k===i?'block':'none';$('#t'+k).classList.toggle('g',k!==i)}drawPh();drawTPh()}
 function drawPh(){const t=$('#thumbs');if(t)t.innerHTML=photos.map((p,i)=>`<div><img src="${p}" alt=""><button onclick="photos.splice(${i},1);drawPh()">✕</button></div>`).join('')+`<small>${photos.length}/5</small>`}
 function drawTPh(){const t=$('#tthumbs');if(t)t.innerHTML=tphotos.map((p,i)=>`<div><img src="${p}" alt=""><button onclick="tphotos.splice(${i},1);drawTPh()">✕</button></div>`).join('')+`<small>${tphotos.length}/5</small>`}
@@ -241,7 +247,7 @@ function saveDev(){
  let novo=0;
  if(o.troca==='sim'&&o.trocaAparelho.trim()&&!S.devices.find(x=>x.id===o.trocaNovoId)){o.trocaNovoId='n'+Date.now();novo=1;S.devices.unshift({id:o.trocaNovoId,nome:o.trocaAparelho,modelo:o.trocaModelo,origem:'troca',fornecedor:'Troca',endereco:'',status:'estoque',dataVenda:'',bateria:o.trocaBateria,nand:o.trocaNand,obs:'Recebido na troca de: '+(o.nome||'aparelho'),compra:o.trocaCompra,venda:'',reparo:'',frete:'',reparoDesc:'',troca:'nao',trocaAparelho:'',trocaTipo:'volta',trocaValor:'',trocaCompra:'',trocaNovoId:'',fotos:[...o.trocaFotos]});o.trocaFotos=[]}
  const i=S.devices.findIndex(x=>x.id===o.id);i>=0?S.devices[i]=o:S.devices.unshift(o);
- if(save()){editing=null;render();toast(novo?'Salvo! O aparelho da troca foi adicionado ao estoque.':'Salvo!')}}
+ if(save()){editing=null;if(afterTroca())return;render();toast(novo?'Salvo! O aparelho da troca foi adicionado ao estoque.':'Salvo!')}}
 function delDev(){if(!confirmDel){confirmDel=true;$('#del').textContent='Confirmar exclusão';return}S.devices=S.devices.filter(x=>x.id!==editing);save();editing=null;render()}
 function months(){const m=new Set();sold().forEach(d=>d.dataVenda&&m.add(d.dataVenda.slice(0,7)));S.mkt.forEach(a=>a.data&&m.add(a.data.slice(0,7)));return [...m].sort().reverse()}
 function perSel(){return `<div class="row"><label style="margin:0">Período</label><select style="width:auto" onchange="period=this.value;render()"><option value="all">Todo o período</option>${months().map(m=>`<option value="${m}" ${period===m?'selected':''}>${m.slice(5)}/${m.slice(0,4)}</option>`).join('')}</select></div>`}
@@ -266,6 +272,40 @@ function despV(){
  <div class="card tw"><table><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Valor</th><th></th></tr>${L.map(a=>`<tr><td>${esc(a.data)}</td><td>${DTIPO[a.tipo||'ads']}</td><td>${esc(a.desc||a.canal||'')}</td><td>${brl(a.valor)}</td><td><button class="b g" onclick="if(this.dataset.c){delDesp('${a.id}')}else{this.dataset.c=1;this.textContent='Confirmar?'}">Remover</button></td></tr>`).join('')||'<tr><td>Nenhuma despesa no período.</td></tr>'}</table></div>`}
 function addDesp(){const v=+$('#m_valor').value;if(!v){toast('Informe o valor');return}if(!$('#m_desc').value.trim()){toast('Informe a descrição');return}S.mkt.push({id:'m'+Date.now(),tipo:$('#m_tipo').value,data:$('#m_data').value,desc:$('#m_desc').value.trim(),valor:v});save();render()}
 function delDesp(id){S.mkt=S.mkt.filter(a=>a.id!==id);save();render()}
+let garSale=null,pendGar=null,garCfg=false,gLogo='',gDraft={};
+const GD={prazo:90,cobre:'Defeitos de funcionamento do aparelho que não tenham sido causados por mau uso, como falhas de placa, câmeras, alto-falante, microfone, Wi-Fi, Bluetooth, sinal e carregamento.',naoCobre:'Danos por queda, impacto, líquido ou umidade; tela trincada ou quebrada; arranhões e danos estéticos; mau uso; abertura ou reparo por terceiros; violação de lacres; software modificado (jailbreak); desgaste natural da bateria; acessórios como carregador, cabos e capas.'};
+const fd=d=>d?String(d).split('-').reverse().join('/'):'–';
+const addDias=(d,n)=>{if(!d)return '';const x=new Date(d+'T12:00:00');if(isNaN(x))return '';x.setDate(x.getDate()+(+n||0));return x.toISOString().slice(0,10)};
+function afterTroca(){if(pendGar){const g=pendGar;pendGar=null;openGar(g);return true}return false}
+function openGar(id){view='garantia';editing=null;cEdit=null;garSale=id;render()}
+function openGarCfg(){garSale=null;garCfg=true;gLogo=S.gar.logo||'';render()}
+function garV(){
+ if(garSale){const sl=S.sales.find(x=>x.id===garSale);if(sl)return docV(sl);garSale=null}
+ const L=[...S.sales].sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+ return `<h2>Garantia</h2><div class="row"><button class="b g" onclick="garCfg=!garCfg;gLogo=S.gar.logo||'';render()">⚙️ Dados da loja e textos padrão</button></div>${garCfg?garCfgHtml():''}<h3>Vendas</h3><div class="card tw"><table><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Garantia</th><th></th></tr>${L.map(s=>{const d=S.devices.find(x=>x.id===s.deviceId)||{};return `<tr><td>${esc(s.data)}</td><td>${esc(cliNome(s.clienteId))}</td><td>${esc((d.nome||'–')+' '+(d.modelo||''))}</td><td>${s.garantia?'✅ '+esc(s.garantia.num)+' · '+fd(s.garantia.dataEmissao):'—'}</td><td><button class="b g" onclick="openGar('${s.id}')">${s.garantia?'Ver / reimprimir':'Emitir garantia'}</button></td></tr>`}).join('')||'<tr><td>Nenhuma venda registrada.</td></tr>'}</table></div>`}
+function garCfgHtml(){const g=S.gar;return `<div class="card" style="margin:14px 0"><label>Logo da loja</label><input type="file" accept="image/*" onchange="gLogoUp(this.files[0])"><div id="glogo" style="margin:8px 0">${gLogo?`<img src="${esc(gLogo)}" alt="" style="max-height:70px;max-width:220px">`:''}</div><div class="two"><div><label>Nome da loja</label><input id="g_nome" value="${esc(g.nome)}"></div><div><label>Telefone / WhatsApp</label><input id="g_tel" value="${esc(g.tel)}"></div><div><label>E-mail ou Instagram (opcional)</label><input id="g_mail" value="${esc(g.mail)}"></div><div><label>CNPJ (opcional)</label><input id="g_cnpj" value="${esc(g.cnpj)}"></div></div><label>Endereço da loja (opcional)</label><input id="g_end" value="${esc(g.end)}"><label>Prazo padrão da garantia (dias)</label><input type="number" id="g_prazo" value="${esc(g.prazo)}"><label>Texto padrão: o que a garantia cobre</label><textarea id="g_cobre" rows="4">${esc(g.cobre)}</textarea><label>Texto padrão: o que a garantia não cobre</label><textarea id="g_nao" rows="4">${esc(g.naoCobre)}</textarea><div class="row" style="margin-top:12px"><button class="b" onclick="saveGarCfg()">Salvar</button></div></div>`}
+function gLogoUp(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,500/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);gLogo=c.toDataURL('image/png');$('#glogo').innerHTML='<img src="'+gLogo+'" alt="" style="max-height:70px;max-width:220px">'};im.src=r.result};r.readAsDataURL(f)}
+function saveGarCfg(){S.gar=Object.assign({},S.gar,{logo:gLogo,nome:$('#g_nome').value,tel:$('#g_tel').value,mail:$('#g_mail').value,cnpj:$('#g_cnpj').value,end:$('#g_end').value,prazo:+$('#g_prazo').value||90,cobre:$('#g_cobre').value,naoCobre:$('#g_nao').value});save();garCfg=false;render();toast('Dados da garantia salvos')}
+function docV(sl){
+ const G=S.gar,v=Object.assign({num:'',dataEntrega:sl.data,dataEmissao:new Date().toISOString().slice(0,10),prazo:G.prazo,imei:'',cobre:G.cobre,naoCobre:G.naoCobre,obs:''},sl.garantia||{});
+ gDraft=v;
+ return `<h2>Garantia · ${esc(cliNome(sl.clienteId))}</h2>${G.nome?'':'<p style="color:var(--bad)">Preencha o nome, o telefone e o logo da loja para aparecerem no termo. <button class="b g" onclick="openGarCfg()">Abrir dados da loja</button></p>'}<div class="card" style="margin-bottom:14px"><div class="two"><div><label>Data da entrega</label><input type="date" id="gf_ent" value="${esc(v.dataEntrega)}" oninput="gUpd()"></div><div><label>Data de emissão</label><input type="date" id="gf_emi" value="${esc(v.dataEmissao)}" oninput="gUpd()"></div><div><label>Prazo (dias)</label><input type="number" id="gf_prazo" value="${esc(v.prazo)}" oninput="gUpd()"></div><div><label>IMEI / Nº de série</label><input id="gf_imei" value="${esc(v.imei)}" oninput="gUpd()"></div></div><label>O que a garantia cobre (editável)</label><textarea id="gf_cobre" rows="4" oninput="gUpd()">${esc(v.cobre)}</textarea><label>O que a garantia não cobre (editável)</label><textarea id="gf_nao" rows="4" oninput="gUpd()">${esc(v.naoCobre)}</textarea><label>Laudo / observações do aparelho (editável)</label><textarea id="gf_obs" rows="3" oninput="gUpd()">${esc(v.obs)}</textarea><div class="row" style="margin-top:12px"><button class="b" onclick="gSave()">💾 Salvar garantia</button><button class="b g" onclick="gPrint()">🖨️ Imprimir / Salvar PDF</button><button class="b g" onclick="garSale=null;render()">Voltar</button></div></div><div id="gdoc">${gDoc(sl,v)}</div>`}
+function gDoc(sl,v){
+ const d=S.devices.find(x=>x.id===sl.deviceId)||{},c=S.clients.find(x=>x.id===sl.clienteId)||{},G=S.gar,fim=addDias(v.dataEmissao,v.prazo),num=v.num||'(a emitir)',nl=t=>esc(t).replace(/\n/g,'<br>');
+ return `<div class="gd"><div class="gh">${G.logo?`<img src="${esc(G.logo)}" alt="">`:''}<div><b style="font-size:20px">${esc(G.nome||'Nome da loja')}</b><br>${[G.tel&&'Tel/WhatsApp: '+esc(G.tel),G.mail&&esc(G.mail),G.end&&esc(G.end),G.cnpj&&'CNPJ: '+esc(G.cnpj)].filter(Boolean).join('<br>')}</div></div>
+<h3 style="text-align:center;margin:18px 0 12px">TERMO DE GARANTIA Nº ${esc(num)}</h3>
+<div class="gs"><b>Dados do cliente</b><br>Nome: ${esc(c.nome)||'–'}<br>CPF/CNPJ: ${esc(c.cpf)||'–'}<br>Telefone: ${esc(c.telefone)||'–'}<br>Endereço: ${esc(c.endereco)||'–'}</div>
+<div class="gs"><b>Dados do produto</b><br>Modelo: ${esc(d.nome)||'–'}<br>Cor: ${esc(d.modelo)||'–'}<br>Armazenamento: ${d.nand?d.nand+' GB':'–'} · Saúde da bateria: ${d.bateria?d.bateria+'%':'–'}<br>IMEI / Nº de série: ${esc(v.imei)||'–'}</div>
+<div class="gs"><b>Datas</b><br>Data da entrega: ${fd(v.dataEntrega)}<br>Data de emissão da garantia: ${fd(v.dataEmissao)}<br>Prazo: ${esc(v.prazo)} dias · Válida até: ${fd(fim)}</div>
+<p class="gs" style="background:#fff7e0">⚠️ <b>A garantia começa a contar a partir da data de emissão deste termo (${fd(v.dataEmissao)})</b>, e não da data da compra ou da entrega do aparelho. O prazo de ${esc(v.prazo)} dias termina em ${fd(fim)}.</p>
+<div class="gs"><b>O que a garantia cobre</b><br>${nl(v.cobre)}</div>
+<div class="gs"><b>O que a garantia não cobre</b><br>${nl(v.naoCobre)}</div>
+${v.obs?`<div class="gs"><b>Laudo / observações</b><br>${nl(v.obs)}</div>`:''}
+<div class="gsig"><div>______________________________<br>${esc(G.nome||'Loja')}</div><div>______________________________<br>${esc(c.nome||'Cliente')}</div></div></div>`}
+function gRead(){const g=gDraft;g.dataEntrega=$('#gf_ent').value;g.dataEmissao=$('#gf_emi').value;g.prazo=+$('#gf_prazo').value||0;g.imei=$('#gf_imei').value;g.cobre=$('#gf_cobre').value;g.naoCobre=$('#gf_nao').value;g.obs=$('#gf_obs').value}
+function gUpd(){gRead();const sl=S.sales.find(x=>x.id===garSale);if(sl)$('#gdoc').innerHTML=gDoc(sl,gDraft)}
+function gSave(){gRead();const sl=S.sales.find(x=>x.id===garSale);if(!sl)return false;if(!gDraft.num)gDraft.num='G-'+String(Math.max(0,...S.sales.map(x=>+((x.garantia||{}).num||'').slice(2)||0))+1).padStart(4,'0');sl.garantia=Object.assign({},gDraft);save();gUpd();toast('Garantia salva!');return true}
+function gPrint(){if(gSave())setTimeout(()=>window.print(),150)}
 function integV(){
  const data=JSON.stringify(S.devices.map(d=>{const c={...d};delete c.fotos;c.lucro=lucro(d);return c}),null,2);
  return `<h2>API e Webhook</h2><div class="card"><label>URL da API</label><input id="i_api" value="${esc(S.cfg.api)}" placeholder="https://"><label>URL do Webhook</label><input id="i_hook" value="${esc(S.cfg.hook)}" placeholder="https://"><div class="row" style="margin-top:12px"><button class="b" onclick="S.cfg={api:$('#i_api').value,hook:$('#i_hook').value};save();toast('Configuração salva')">Salvar</button></div>
