@@ -26,6 +26,7 @@ button.g{background:none;color:var(--tx);border:1px solid var(--bd)}
 button.d{background:var(--bad)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.row>*{flex:0 0 auto}.row input[type=search]{flex:1;min-width:140px}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px}.tabs button{white-space:nowrap}
+.trb{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.trb button{padding:14px 10px;font-weight:600}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .dev{cursor:pointer;display:flex;flex-direction:column;gap:6px}
 .dev img,.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:30px}
@@ -174,8 +175,8 @@ function venderV(){
   <label>Modelo do aparelho recebido (vira um novo produto no estoque)</label><input id="tr_nome"><label>Cor do aparelho recebido</label><input id="tr_cor">
   <div class="two"><div><label>Bateria (%)</label><input type="number" min="0" max="100" id="tr_bat"></div><div><label>NAND (GB)</label><input type="number" min="0" id="tr_nand"></div></div>
   <label>Fotos do aparelho recebido (máximo 5)</label><input type="file" accept="image/*" multiple onchange="addTPh(this.files)"><div class="thumbs" id="tthumbs"></div>
-  <label>Diferença em dinheiro</label><select id="tr_tipo" onchange="trSum()"><option value="volta">Cliente pagou volta em dinheiro (eu recebi)</option><option value="pago">Eu paguei a diferença ao cliente (eu coloquei dinheiro)</option><option value="nenhum">Sem diferença em dinheiro</option></select>
-  <div id="tr_vw"><label>Valor em dinheiro (R$)</label><input type="number" step="0.01" min="0" id="tr_valor" oninput="trSum()"><div id="tr_fw" style="display:none"><label>Diferença paga em</label><select id="tr_forma">${fForma()}</select></div></div>
+  <label>Quem paga a diferença?</label><div class="trb" id="tr_bts">${[['volta','💵','Cliente me paga'],['pago','💸','Eu pago ao cliente'],['nenhum','🤝','Sem diferença']].map(([k,i,x])=>`<button type="button" class="b g" data-k="${k}" onclick="$('#tr_tipo').value='${k}';trSum()">${i} ${x}</button>`).join('')}</div><select id="tr_tipo" style="display:none"><option value="volta">Cliente pagou volta em dinheiro (eu recebi)</option><option value="pago">Eu paguei a diferença ao cliente (eu coloquei dinheiro)</option><option value="nenhum">Sem diferença em dinheiro</option></select>
+  <div id="tr_vw"><label id="tr_vl">Valor que o cliente me paga (R$)</label><input type="number" step="0.01" min="0" id="tr_valor" oninput="trSum()"><div id="tr_fw" style="display:none"><label>Diferença paga em</label><select id="tr_forma">${fForma()}</select></div></div>
   <div id="tr_sum" class="card" style="margin-top:10px"></div></div>
  <label>Observações</label><textarea id="s_obs" rows="2"></textarea>
  <div class="row" style="margin-top:12px"><button class="b" onclick="saveSale()">Registrar venda</button></div></div>
@@ -192,8 +193,8 @@ function pagCh(){const p=$('#s_pag').value,k=$('#s_troca');$('#s_parc').style.di
  $('#tr_box').style.display=k.checked?'block':'none';trSum()}
 function trocaCh(){const k=$('#s_troca');delete k.dataset.auto;if(!k.checked&&$('#s_pag').value==='troca')$('#s_pag').value='pix';pagCh()}
 function trCalc(){const v=+$('#s_valor').value||0,tp=$('#tr_tipo').value,val=tp==='nenhum'?0:(+$('#tr_valor').value||0),av=tp==='volta'?v-val:tp==='pago'?v+val:v;return {v,tp,val,av}}
-function trSum(){const b=$('#tr_box');if(!b)return;$('#tr_vw').style.display=$('#tr_tipo').value==='nenhum'?'none':'block';const {v,tp,val,av}=trCalc();
- const cash=tp==='volta'?`💵 O cliente paga <b>${brl(val)}</b> em dinheiro.`:tp==='pago'?`💸 Você paga <b>${brl(val)}</b> ao cliente.`:'Sem dinheiro de diferença.';
+function trSum(){const b=$('#tr_box');if(!b)return;$('#tr_vw').style.display=$('#tr_tipo').value==='nenhum'?'none':'block';const {v,tp,val,av}=trCalc();document.querySelectorAll('#tr_bts button').forEach(x=>{const on=x.dataset.k===tp;x.classList.toggle('g',!on);x.setAttribute('aria-pressed',on)});$('#tr_vl').textContent=tp==='pago'?'Valor que eu pago ao cliente (R$)':'Valor que o cliente me paga (R$)';
+ const cash=tp==='volta'?`💵 O cliente paga <b>${brl(val)}</b>.`:tp==='pago'?`💸 Você paga <b>${brl(val)}</b> ao cliente.`:'Sem dinheiro de diferença.';
  $('#tr_sum').innerHTML=`<b>Resumo da troca</b><br>Aparelho vendido: <b>${brl(v)}</b><br>${cash}<br>📥 O aparelho recebido entra no estoque com custo de <b class="${av<0?'neg':''}">${brl(av)}</b>${av<0?' (a volta não pode ser maior que o valor da venda)':''}.<br><small style="color:var(--mu)">O lucro da venda é o valor do aparelho vendido menos o custo dele. O aparelho recebido dá lucro quando você revendê-lo.</small>`}
 function trInfo(s){if(!s.troca)return '';const n=S.devices.find(x=>x.id===s.troca.novoId),t=s.troca;return `<p>🔁 Troca: recebeu <b>${esc(n?((n.nome||'')+' '+(n.modelo||'')).trim():'(aparelho removido)')}</b> (custo no estoque ${brl(t.avaliado)}) · ${t.tipo==='volta'?'cliente pagou volta de '+brl(t.dinheiro):t.tipo==='pago'?'você pagou '+brl(t.dinheiro)+' ao cliente':'sem diferença em dinheiro'}${t.forma?' em '+PAG[t.forma]:''}</p>`}
 function saveSale(){let d=S.devices.find(x=>x.id===$('#s_dev').value);const v=+$('#s_valor').value,q=Math.max(1,parseInt($('#s_qtd').value)||1);
